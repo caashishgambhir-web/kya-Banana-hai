@@ -13,7 +13,7 @@ header h1{margin:0;font-size:25px}header p{margin:5px 0 0;opacity:.9;font-size:1
 main{max-width:850px;margin:auto;padding:16px}.card{background:white;border:1px solid #e1e8df;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #18331a0a}
 h2{font-size:18px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
 input,textarea,button{font:inherit}input,textarea{width:100%;padding:11px;border:1px solid #cbd7cb;border-radius:9px;margin:5px 0 10px;background:white}
-textarea{min-height:90px;resize:vertical}button{border:0;border-radius:9px;padding:10px 14px;background:#47745b;color:white;font-weight:600;cursor:pointer;margin:3px 4px 3px 0}
+textarea{min-height:90px;resize:vertical}.ingredient-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:7px;align-items:center}.ingredient-row input{margin:4px 0}.ingredient-row button{margin:0;padding:9px 12px}.shopping-group{margin-top:16px}.shopping-group h3{margin-bottom:6px}.shopping-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #edf1eb}.shopping-item input{width:21px;height:21px;margin:0;flex:0 0 auto}.shopping-item .details{flex:1;min-width:0}.shopping-item .details strong{display:block}.shopping-item .details small{color:#68766b}button{border:0;border-radius:9px;padding:10px 14px;background:#47745b;color:white;font-weight:600;cursor:pointer;margin:3px 4px 3px 0}
 button.secondary{background:#e8efe8;color:#31543e}button.danger{background:#a74646}.muted{color:#68766b;font-size:13px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}.item{padding:10px 0;border-top:1px solid #edf1eb}.item:first-child{border-top:0}
 .item strong{display:block}.pill{display:inline-block;background:#edf4ed;border-radius:20px;padding:3px 9px;font-size:12px;color:#365a40}
@@ -37,8 +37,10 @@ ul{padding-left:20px;margin:6px 0}.check{display:flex;align-items:center;gap:8px
 <section id="dishes" class="card panel">
 <h2>Add a dish</h2>
 <label>Dish name</label><input id="dishName" placeholder="e.g. Paneer pulao">
-<label>Ingredients (one per line: ingredient, quantity)</label>
-<textarea id="dishIngredients" placeholder="Rice, 1 cup&#10;Paneer, 200 g&#10;Peas, 1/2 cup"></textarea>
+<label>Ingredients</label>
+<div id="ingredientRows"></div>
+<button type="button" class="secondary" id="addIngredientRow">+ Add ingredient</button>
+<p class="muted">Add each ingredient separately. Your wife can later mark what is already available at home in the shared shopping list.</p>
 <button id="addDish">Save dish</button>
 <h2 style="margin-top:20px">Your dishes</h2><div id="dishList" class="muted">No dishes added yet.</div>
 </section>
@@ -50,7 +52,7 @@ ul{padding-left:20px;margin:6px 0}.check{display:flex;align-items:center;gap:8px
 <h2 style="margin-top:20px">Planned meals</h2><div id="menuList"></div>
 </section>
 <section id="shopping" class="card panel hidden">
-<h2>Shopping list</h2><p class="muted">Items are gathered from your planned dishes. Tick items as you buy them; updates sync between both phones.</p>
+<h2>Shopping list</h2><p class="muted">Tick an item if it is already available at home. Unticked items are the ones to order. Changes sync between both phones.</p>
 <button id="generateList">Generate / refresh from menu</button>
 <div id="shoppingList" style="margin-top:12px"></div>
 <div class="row" style="margin-top:12px"><input id="extraItem" placeholder="Add an extra item"><button id="addExtra" style="flex:0 0 auto">Add item</button></div>
@@ -76,6 +78,14 @@ try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
 const household=db.collection("households").doc("our-home");
 let dishes=[],menus=[],shopping=[],unsubs=[];
 const $=id=>document.getElementById(id);
+function addIngredientRow(name="",quantity=""){
+ const row=document.createElement("div");row.className="ingredient-row";
+ row.innerHTML=`<input class="ingredient-name" aria-label="Ingredient name" placeholder="Ingredient name" value="${esc(name)}"><input class="ingredient-quantity" aria-label="Quantity" placeholder="Quantity" value="${esc(quantity)}"><button type="button" class="danger" aria-label="Remove ingredient" title="Remove">×</button>`;
+ row.querySelector("button").onclick=()=>row.remove();$("ingredientRows").appendChild(row);
+}
+function readIngredientRows(){return [...document.querySelectorAll("#ingredientRows .ingredient-row")].map(r=>({name:r.querySelector(".ingredient-name").value.trim(),quantity:r.querySelector(".ingredient-quantity").value.trim()})).filter(i=>i.name)}
+addIngredientRow();
+$("addIngredientRow").onclick=()=>addIngredientRow();
 function status(t){$("authStatus").textContent=t}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function listen(){
@@ -91,11 +101,11 @@ auth.onAuthStateChanged(user=>{
 $("loginBtn").onclick=()=>{$("loginError").textContent="";auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value).catch(e=>$("loginError").textContent=e.message)};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));});
 $("addDish").onclick=async()=>{
- const name=$("dishName").value.trim(), raw=$("dishIngredients").value.trim();
+ const name=$("dishName").value.trim(), ingredients=readIngredientRows();
  if(!name){alert("Please enter a dish name.");return}
- const ingredients=raw.split("\n").map(x=>x.trim()).filter(Boolean).map(line=>{const p=line.split(",");return {name:(p.shift()||"").trim(),quantity:p.join(",").trim()};}).filter(x=>x.name);
+ if(!ingredients.length){alert("Please add at least one ingredient.");return}
  await household.collection("dishes").add({name,ingredients,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
- $("dishName").value="";$("dishIngredients").value="";
+ $("dishName").value="";$("ingredientRows").innerHTML="";addIngredientRow();
 };
 function renderDishes(){
  $("dishList").innerHTML=dishes.length?dishes.map(d=>`<div class="item"><strong>${esc(d.name)}</strong><span class="muted">${(d.ingredients||[]).map(i=>esc(i.name)+(i.quantity?" — "+esc(i.quantity):"")).join(" · ")}</span><div><button class="danger" onclick="deleteDoc('dishes','${d.id}')">Delete</button></div></div>`).join(""):"No dishes added yet.";
@@ -111,16 +121,19 @@ function renderMenus(){
  $("menuList").innerHTML=sorted.length?sorted.map(m=>`<div class="item"><strong>${esc(m.date)} · ${esc(m.dishName)}</strong><button class="danger" onclick="deleteDoc('menus','${m.id}')">Remove</button></div>`).join(""):"No meals planned yet.";
 }
 $("generateList").onclick=async()=>{
- const agg={};menus.forEach(m=>(m.ingredients||[]).forEach(i=>{const key=i.name.trim().toLowerCase();if(!key)return;if(!agg[key])agg[key]={name:i.name,quantity:[],bought:false};if(i.quantity&&!agg[key].quantity.includes(i.quantity))agg[key].quantity.push(i.quantity)}));
- const batch=db.batch();shopping.forEach(s=>batch.delete(household.collection("shopping").doc(s.id)));
- Object.values(agg).forEach(i=>{const ref=household.collection("shopping").doc();batch.set(ref,{name:i.name,quantity:i.quantity.join(" + "),bought:false,generated:true})});
+ const agg={};menus.forEach(m=>(m.ingredients||[]).forEach(i=>{const key=i.name.trim().toLowerCase();if(!key)return;if(!agg[key])agg[key]={name:i.name,quantity:[]};if(i.quantity&&!agg[key].quantity.includes(i.quantity))agg[key].quantity.push(i.quantity)}));
+ const previous={};shopping.forEach(s=>{previous[(s.name||"").trim().toLowerCase()]=s});
+ const batch=db.batch();shopping.filter(s=>s.generated!==false).forEach(s=>batch.delete(household.collection("shopping").doc(s.id)));
+ Object.values(agg).forEach(i=>{const old=previous[i.name.trim().toLowerCase()];const ref=household.collection("shopping").doc();batch.set(ref,{name:i.name,quantity:i.quantity.join(" + "),available:old?!!old.available:false,generated:true})});
  await batch.commit();
 };
 function renderShopping(){
- $("shoppingList").innerHTML=shopping.length?shopping.map(s=>`<div class="item check"><input type="checkbox" ${s.bought?"checked":""} onchange="toggleBought('${s.id}',this.checked)"><div style="flex:1"><strong style="${s.bought?'text-decoration:line-through;opacity:.55':''}">${esc(s.name)}</strong><span class="muted">${esc(s.quantity||"")}</span></div><button class="danger" onclick="deleteDoc('shopping','${s.id}')">×</button></div>`).join(""):"Your shopping list is empty.";
+ const available=shopping.filter(s=>s.available),todo=shopping.filter(s=>!s.available);
+ const row=s=>`<div class="shopping-item"><input type="checkbox" aria-label="${esc(s.name)} available at home" ${s.available?"checked":""} onchange="toggleAvailable('${s.id}',this.checked)"><div class="details"><strong>${esc(s.name)}</strong><small>${esc(s.quantity||"")}</small></div><button class="danger" onclick="deleteDoc('shopping','${s.id}')">×</button></div>`;
+ $("shoppingList").innerHTML=shopping.length?`<div class="pill">${todo.length} item(s) to order · ${available.length} available at home</div><div class="shopping-group"><h3>To order (${todo.length})</h3>${todo.length?todo.map(row).join(""):"<p class=muted>Nothing left to order.</p>"}</div><div class="shopping-group"><h3>Available at home (${available.length})</h3>${available.length?available.map(row).join(""):"<p class=muted>No items ticked yet.</p>"}</div>`:"Your shopping list is empty. Add dishes to the daily menu, then generate the list.";
 }
-window.toggleBought=(id,bought)=>household.collection("shopping").doc(id).update({bought});
-$("addExtra").onclick=async()=>{const name=$("extraItem").value.trim();if(!name)return;await household.collection("shopping").add({name,quantity:"",bought:false,generated:false});$("extraItem").value=""};
+window.toggleAvailable=(id,available)=>household.collection("shopping").doc(id).update({available});
+$("addExtra").onclick=async()=>{const name=$("extraItem").value.trim();if(!name)return;await household.collection("shopping").add({name,quantity:"",available:false,generated:false});$("extraItem").value=""};
 $("menuDate").value=new Date().toISOString().slice(0,10);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("service-worker.js").catch(()=>{}));
 </script>
