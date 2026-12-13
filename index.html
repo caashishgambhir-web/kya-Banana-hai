@@ -1,1 +1,127 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#47745b">
+<link rel="manifest" href="manifest.json">
+<title>Kya Banana Hai</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#24332a;background:#f5f7f3}
+*{box-sizing:border-box}body{margin:0}header{background:#47745b;color:white;padding:22px 18px}
+header h1{margin:0;font-size:25px}header p{margin:5px 0 0;opacity:.9;font-size:14px}
+main{max-width:850px;margin:auto;padding:16px}.card{background:white;border:1px solid #e1e8df;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #18331a0a}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px}
+input,textarea,button{font:inherit}input,textarea{width:100%;padding:11px;border:1px solid #cbd7cb;border-radius:9px;margin:5px 0 10px;background:white}
+textarea{min-height:90px;resize:vertical}button{border:0;border-radius:9px;padding:10px 14px;background:#47745b;color:white;font-weight:600;cursor:pointer;margin:3px 4px 3px 0}
+button.secondary{background:#e8efe8;color:#31543e}button.danger{background:#a74646}.muted{color:#68766b;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}.item{padding:10px 0;border-top:1px solid #edf1eb}.item:first-child{border-top:0}
+.item strong{display:block}.pill{display:inline-block;background:#edf4ed;border-radius:20px;padding:3px 9px;font-size:12px;color:#365a40}
+.hidden{display:none!important}.status{font-size:13px;margin-top:8px;color:#d9f4df}.error{color:#a22}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{background:#e8efe8;color:#31543e}.tabs button.active{background:#47745b;color:white}
+ul{padding-left:20px;margin:6px 0}.check{display:flex;align-items:center;gap:8px}.check input{width:auto;margin:0}
+</style>
+</head>
+<body>
+<header><h1>🥗 Kya Banana Hai</h1><p>Your shared family kitchen planner</p><div id="authStatus" class="status">Connecting…</div></header>
+<main>
+<section id="login" class="card">
+<h2>Sign in</h2><p class="muted">Use the email and password created in Firebase Authentication.</p>
+<label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Your email address">
+<label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
+<button id="loginBtn">Sign in</button><div id="loginError" class="error"></div>
+</section>
+<div id="app" class="hidden">
+<div class="tabs">
+<button class="active" data-tab="dishes">Dishes</button><button data-tab="menu">Daily menu</button><button data-tab="shopping">Shopping list</button>
+</div>
+<section id="dishes" class="card panel">
+<h2>Add a dish</h2>
+<label>Dish name</label><input id="dishName" placeholder="e.g. Paneer pulao">
+<label>Ingredients (one per line: ingredient, quantity)</label>
+<textarea id="dishIngredients" placeholder="Rice, 1 cup&#10;Paneer, 200 g&#10;Peas, 1/2 cup"></textarea>
+<button id="addDish">Save dish</button>
+<h2 style="margin-top:20px">Your dishes</h2><div id="dishList" class="muted">No dishes added yet.</div>
+</section>
+<section id="menu" class="card panel hidden">
+<h2>Plan a meal</h2>
+<label>Date</label><input id="menuDate" type="date">
+<label>Choose dish</label><select id="menuDish" style="width:100%;padding:11px;border:1px solid #cbd7cb;border-radius:9px;margin:5px 0 10px"></select>
+<button id="addMenu">Add to menu</button>
+<h2 style="margin-top:20px">Planned meals</h2><div id="menuList"></div>
+</section>
+<section id="shopping" class="card panel hidden">
+<h2>Shopping list</h2><p class="muted">Items are gathered from your planned dishes. Tick items as you buy them; updates sync between both phones.</p>
+<button id="generateList">Generate / refresh from menu</button>
+<div id="shoppingList" style="margin-top:12px"></div>
+<div class="row" style="margin-top:12px"><input id="extraItem" placeholder="Add an extra item"><button id="addExtra" style="flex:0 0 auto">Add item</button></div>
+</section>
+</div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDhTfYXAu1pgtcKwAbGtUjZSOKcoOsxCZY",
+  authDomain: "kya-banana-hai-8b8d7.firebaseapp.com",
+  projectId: "kya-banana-hai-8b8d7",
+  storageBucket: "kya-banana-hai-8b8d7.firebasestorage.app",
+  messagingSenderId: "76283184367",
+  appId: "1:76283184367:web:c515f121a0fbb799b6c71a",
+  measurementId: "G-5TL7E0VW2T"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.firestore();
+try{db.enablePersistence({synchronizeTabs:true}).catch(()=>{});}catch(e){}
+const household=db.collection("households").doc("our-home");
+let dishes=[],menus=[],shopping=[],unsubs=[];
+const $=id=>document.getElementById(id);
+function status(t){$("authStatus").textContent=t}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function listen(){
+ unsubs.forEach(f=>f());unsubs=[];
+ [["dishes",v=>{dishes=v;renderDishes();renderDishSelect();}],["menus",v=>{menus=v;renderMenus();}],["shopping",v=>{shopping=v;renderShopping();}]].forEach(([name,cb])=>{
+  unsubs.push(household.collection(name).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),e=>status("Sync issue: "+e.message)));
+ });
+}
+auth.onAuthStateChanged(user=>{
+ if(user){$("login").classList.add("hidden");$("app").classList.remove("hidden");status("Signed in as "+user.email+" · Shared household synced");listen();}
+ else{$("login").classList.remove("hidden");$("app").classList.add("hidden");status("Please sign in");unsubs.forEach(f=>f());}
+});
+$("loginBtn").onclick=()=>{$("loginError").textContent="";auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value).catch(e=>$("loginError").textContent=e.message)};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("hidden",x.id!==b.dataset.tab));});
+$("addDish").onclick=async()=>{
+ const name=$("dishName").value.trim(), raw=$("dishIngredients").value.trim();
+ if(!name){alert("Please enter a dish name.");return}
+ const ingredients=raw.split("\n").map(x=>x.trim()).filter(Boolean).map(line=>{const p=line.split(",");return {name:(p.shift()||"").trim(),quantity:p.join(",").trim()};}).filter(x=>x.name);
+ await household.collection("dishes").add({name,ingredients,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+ $("dishName").value="";$("dishIngredients").value="";
+};
+function renderDishes(){
+ $("dishList").innerHTML=dishes.length?dishes.map(d=>`<div class="item"><strong>${esc(d.name)}</strong><span class="muted">${(d.ingredients||[]).map(i=>esc(i.name)+(i.quantity?" — "+esc(i.quantity):"")).join(" · ")}</span><div><button class="danger" onclick="deleteDoc('dishes','${d.id}')">Delete</button></div></div>`).join(""):"No dishes added yet.";
+}
+function renderDishSelect(){$("menuDish").innerHTML=dishes.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("")}
+window.deleteDoc=(col,id)=>{if(confirm("Delete this item?"))household.collection(col).doc(id).delete()};
+$("addMenu").onclick=async()=>{
+ const date=$("menuDate").value,d=dishes.find(x=>x.id===$("menuDish").value);if(!date||!d){alert("Choose a date and dish.");return}
+ await household.collection("menus").add({date,dishId:d.id,dishName:d.name,ingredients:d.ingredients||[],createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+};
+function renderMenus(){
+ const sorted=[...menus].sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+ $("menuList").innerHTML=sorted.length?sorted.map(m=>`<div class="item"><strong>${esc(m.date)} · ${esc(m.dishName)}</strong><button class="danger" onclick="deleteDoc('menus','${m.id}')">Remove</button></div>`).join(""):"No meals planned yet.";
+}
+$("generateList").onclick=async()=>{
+ const agg={};menus.forEach(m=>(m.ingredients||[]).forEach(i=>{const key=i.name.trim().toLowerCase();if(!key)return;if(!agg[key])agg[key]={name:i.name,quantity:[],bought:false};if(i.quantity&&!agg[key].quantity.includes(i.quantity))agg[key].quantity.push(i.quantity)}));
+ const batch=db.batch();shopping.forEach(s=>batch.delete(household.collection("shopping").doc(s.id)));
+ Object.values(agg).forEach(i=>{const ref=household.collection("shopping").doc();batch.set(ref,{name:i.name,quantity:i.quantity.join(" + "),bought:false,generated:true})});
+ await batch.commit();
+};
+function renderShopping(){
+ $("shoppingList").innerHTML=shopping.length?shopping.map(s=>`<div class="item check"><input type="checkbox" ${s.bought?"checked":""} onchange="toggleBought('${s.id}',this.checked)"><div style="flex:1"><strong style="${s.bought?'text-decoration:line-through;opacity:.55':''}">${esc(s.name)}</strong><span class="muted">${esc(s.quantity||"")}</span></div><button class="danger" onclick="deleteDoc('shopping','${s.id}')">×</button></div>`).join(""):"Your shopping list is empty.";
+}
+window.toggleBought=(id,bought)=>household.collection("shopping").doc(id).update({bought});
+$("addExtra").onclick=async()=>{const name=$("extraItem").value.trim();if(!name)return;await household.collection("shopping").add({name,quantity:"",bought:false,generated:false});$("extraItem").value=""};
+$("menuDate").value=new Date().toISOString().slice(0,10);
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("service-worker.js").catch(()=>{}));
+</script>
+</body></html>
