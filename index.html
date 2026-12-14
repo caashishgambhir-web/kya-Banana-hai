@@ -42,8 +42,8 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 </section>
 <div id="app" class="hidden">
 <button id="notice" hidden></button>
-<nav class="tabs">
-<button data-tab="today">Today</button><button data-tab="dishes">Dishes</button><button data-tab="plan">Menu</button><button data-tab="shopping">Shopping</button><button data-tab="settings">Settings</button>
+<div id="pickRole" class="card" hidden><h2>Choose your role once</h2><button id="asPlanner">Planner · decide & buy</button><button id="asKitchen">Kitchen · check & cook</button></div><nav class="tabs">
+<button data-tab="today">Today</button><button data-tab="dishes">Dishes</button><button id="planTab" data-tab="plan" hidden>Menu</button><button data-tab="shopping">Shopping</button><button data-tab="settings">Settings</button>
 </nav>
 <section id="today" class="panel">
 <div class="card"><div class="row"><button id="now" class="secondary">Today</button><button id="next" class="secondary">Tomorrow</button></div><input aria-label="Menu date" type="date" id="date"></div>
@@ -52,8 +52,8 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 <label>Apply to<select id="mode"><option value="date">One date only</option><option value="weekly">Repeat every week</option></select></label>
 <input id="when" type="date" aria-label="Plan date"><select id="weekday" aria-label="Weekday" hidden></select>
 <div id="draft"></div>
-<label>Meal<select id="meal"></select></label><label>Dish<select id="choice"></select></label>
-<button id="include" class="secondary">+ Add to menu</button><button id="send">Save menu</button>
+<label>Meal<select id="meal"></select></label><div id="choices"></div>
+<button id="send">Save menu</button>
 <p class="muted" id="hint"></p><button id="restore" class="secondary">Use regular menu again</button></section>
 <section id="dishes" class="card panel hidden">
 <h2>Add a dish</h2>
@@ -70,7 +70,7 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 <section id="settings" class="panel hidden card"><h2>Phone reminders</h2>
 <p id="phoneState"></p><p class="muted">India time · The kitchen phone gets both reminders. The planner gets verification updates. Each account can register one phone.</p>
 <label>My role<select id="role"><option value="kitchen">Kitchen · check and cook</option><option value="planner">Planner · decide and buy</option></select></label>
-<label>Today's menu<input type="time" id="morning" value="07:00"></label><label>Tomorrow's menu<input type="time" id="evening" value="20:00"></label>
+<button id="saveRole" class="secondary">Save role without notifications</button><br><label>Today's menu<input type="time" id="morning" value="07:00"></label><label>Tomorrow's menu<input type="time" id="evening" value="20:00"></label>
 <label>Firebase public web push key<input id="vapid" placeholder="Public key only"></label>
 <button id="enable">Enable / update this phone</button><button id="disable" class="secondary">Turn off alerts</button>
 <p class="muted">Requires the private reminder script. Times are approximate. The notification may show only part of a long list. Tap to open the full menu.</p>
@@ -148,18 +148,32 @@ $('weekday').innerHTML=weekdays.map((n,i)=>'<option value="week-'+i+'">'+n+'</op
 $('weekday').value=week(day());
 $('meal').innerHTML=categories.map(n=>'<option>'+n+'</option>').join('');
 function renderDishes(){
- const choice=$('choice'),v=choice.value;choice.replaceChildren();
+ drawChoices();
  const root=$('dishList');root.replaceChildren();
  dishes.sort((a,b)=>a.name.localeCompare(b.name));
  for(const d of dishes){
-  choice.add(new Option(d.name,d.id));
+
   if(!keyOf(d.name).includes(keyOf($('search').value)))continue;
   const el=block(root,'item','<strong>'+esc(d.name)+'</strong><ul>'+names(d.ingredients).map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>');
   btn(el,'Edit',()=>{editing=d.id;$('dishName').value=d.name;$('ingredientRows').replaceChildren();names(d.ingredients).forEach(n=>addIngredientRow(n));$('cancelEdit').hidden=false;$('addDish').textContent='Update dish';$('dishName').focus()},'secondary');
-  btn(el,'Request today',()=>{openPlan(day());choice.value=d.id;$('meal').focus()},'secondary');
+  if(device.role==='planner')btn(el,'Request today',e=>{
+   e.currentTarget.hidden=true;
+   const picker=block(el,'','<strong>Send for which meal today?</strong>');
+   for(const meal of categories.slice(0,4))btn(picker,meal,async()=>{
+    if(!ready)throw Error('Still loading menus. Try again shortly.');
+    if(dirty&&!confirm('Discard the unsaved Menu draft?'))return;
+    const date=day(),p=get(date);
+    if(p.rows.some(r=>r.meal===meal&&r.dishId===d.id))throw Error('Already planned for '+meal);
+    if(p.state!=='Check ingredients'&&!confirm('Send the updated menu for fresh verification? This resets today’s checks and shopping decisions.'))return;
+    const rows=[...p.rows,recipe(d,meal)];
+    await save(date,version(date),{rows,state:'Check ingredients',event:meal+' · '+d.name,recipient:'kitchen'});
+    dirty=false;selectDay(date);renderDishes()
+   });
+   btn(picker,'Cancel',()=>renderDishes(),'secondary')
+  },'secondary');
   btn(el,'Delete',async()=>{if(confirm('Remove from your library? Saved menus keep their copy.'))await col('dishes').doc(d.id).delete()},'danger')
  }
- if(dishes.some(d=>d.id===v))choice.value=v;
+
  if(!root.children.length)root.textContent='No matching dishes yet.'
 }
 $('search').oninput=renderDishes;
@@ -181,21 +195,28 @@ function loadDraft(){
  $('when').hidden=weekly();$('weekday').hidden=!weekly();
  const id=target();base=version(id);dirty=false;
  draft=[...(weekly()?plans[id]?.rows||[]:get(id).rows)];
- $('hint').textContent=weekly()?'Repeats on this weekday. Saved dates keep their own menu.':'Remove any dish you want to replace, add its replacement and save. This resets verification for this date only.';
+ $('hint').textContent=weekly()?'Repeats on this weekday. Saved dates keep their own menu.':'Tick dishes under each meal, then save once. This resets verification for this date only.';
  $('restore').hidden=weekly()||!plans[id];$('send').textContent=weekly()?'Save weekly menu':'Save & send for checking';drawDraft()
 }
 for(const id of ['mode','when','weekday'])$(id).onchange=loadDraft;
 function drawDraft(){
  const root=$('draft');root.replaceChildren();
  draft.forEach((r,i)=>{const el=block(root,'item','<strong>'+esc(r.meal)+' · '+esc(r.name)+'</strong>');btn(el,'Remove',()=>{draft.splice(i,1);dirty=true;drawDraft()},'secondary')});
- if(!draft.length)root.textContent='Choose a dish below to start.'
+ if(!draft.length)root.textContent='Select a meal and tick one or more dishes.';drawChoices()
 }
-$('include').onclick=guard(()=>{
- const d=dishes.find(d=>d.id===$('choice').value),meal=$('meal').value;
- if(!d)throw Error('Save a dish in Dishes first.');
- if(draft.some(r=>r.meal===meal&&r.dishId===d.id))throw Error('Already in this meal.');
- draft.push({meal,name:d.name,dishId:d.id,ingredients:names(d.ingredients)});dirty=true;drawDraft()
-});
+function recipe(d,meal){return {meal,name:d.name,dishId:d.id,ingredients:names(d.ingredients)}}
+function drawChoices(){
+ const root=$('choices'),meal=$('meal').value;root.replaceChildren();
+ if(!dishes.length)root.textContent='Save a dish in Dishes first.';
+ for(const d of dishes){
+  const match=r=>r.meal===meal&&r.dishId===d.id;
+  check(root,d.name,draft.some(match),yes=>{
+   if(yes)draft.push(recipe(d,meal));else draft=draft.filter(r=>!match(r));
+   dirty=true;drawDraft()
+  })
+ }
+}
+$('meal').onchange=drawChoices;
 async function save(id,expected,data){
  const ref=planDoc(id),rev=crypto.randomUUID();
  await db.runTransaction(async tx=>{
@@ -206,7 +227,7 @@ async function save(id,expected,data){
 }
 $('send').onclick=guard(async()=>{
  const id=target();
- if(!draft.length&&!confirm('Save an empty menu?'))return;
+ if(!draft.length)throw Error('Tick a dish before sending.');
  if(!weekly()&&get(id).state!=='Check ingredients'&&!confirm('Replace this menu and reset its checks and shopping decisions?'))return;
  await save(id,base,{rows:draft,state:'Check ingredients',event:'Menu changed',recipient:'kitchen'});
  dirty=false;if(weekly()){loadDraft();alert('Weekly menu saved.')}else selectDay(id)
@@ -222,8 +243,11 @@ function renderDay(){
   const rows=p.rows.filter(r=>r.meal===c);if(!rows.length)continue;
   block(top,'item','<strong>'+esc(c)+'</strong>'+rows.map(r=>'<p>'+esc(r.name)+'<br><span class="muted">'+esc(names(r.ingredients).join(', '))+'</span></p>').join(''))
  }
- btn(top,p.rows.length?'Change dish':'Plan meals',()=>openPlan(date),'secondary');
- if(!p.rows.length)return;
+ if(device.role==='planner')btn(top,p.rows.length?'Change dish':'Plan meals',()=>openPlan(date),'secondary');
+ if(!p.rows.length||!device.role)return;
+ if(p.state==='Check ingredients'&&device.role==='planner'){
+  block(root,'card','<h3>Waiting for kitchen verification</h3><p>Your wife can check this menu on her Kitchen screen.</p>');return
+ }
  const el=block(root,'card','<span class="pill">'+esc(p.state)+'</span>');
  const update=(state,missing,bought,event,recipient)=>save(date,v,{rows:p.rows,state,missing,bought,event,recipient});
  if(p.state==='Check ingredients'){
@@ -242,16 +266,16 @@ function renderDay(){
   });
  }else{
   if(p.missing.length)block(el,'','<h3>'+(p.state==='Decision needed'?'Missing ingredients':'Shopping')+'</h3>'+p.missing.map(n=>'<p>'+(p.bought.includes(n)?'✓ ':'• ')+esc(n)+'</p>').join(''));
-  if(p.state==='Decision needed'){
+  if(p.state==='Decision needed'&&device.role==='kitchen')block(el,'muted','Waiting for the planner to buy items or change the dish.');if(p.state==='Decision needed'&&device.role==='planner'){
    btn(el,"I'll buy missing items",()=>update('Shopping pending',p.missing,[],'Shopping approved','kitchen'));
    btn(el,'Change dish',()=>openPlan(date),'secondary')
   }
   if(p.state==='Shopping pending')btn(el,'Open shopping',()=>show('shopping'));
-  if(p.state==='Ready to prepare'||p.state==='Cooking started'){
+  if(device.role==='kitchen'&&(p.state==='Ready to prepare'||p.state==='Cooking started')){
    const state=p.state==='Ready to prepare'?'Cooking started':'Prepared';
    btn(el,state,()=>update(state,p.missing,p.bought,state,'planner'))
   }
-  if(p.state!=='Prepared')btn(el,'Check again',()=>{if(confirm('Reset checks and shopping for this date?'))return update('Check ingredients',[],[],'Please check again','kitchen')},'secondary')
+  if(device.role==='kitchen'&&p.state!=='Prepared')btn(el,'Check again',()=>{if(confirm('Reset checks and shopping for this date?'))return update('Check ingredients',[],[],'Please check again','kitchen')},'secondary')
  }
 }
 function check(root,label,value,fn){
@@ -266,7 +290,7 @@ function renderOrders(){
   for(const bought of [false,true]){
    const items=p.missing.filter(n=>p.bought.includes(n)===bought);
    if(items.length)block(el,'muted',bought?'Bought':'To Order');
-   items.forEach(n=>check(el,n,bought,async yes=>{
+   if(device.role!=='planner'){items.forEach(n=>block(el,'item',esc(n)));continue}items.forEach(n=>check(el,n,bought,async yes=>{
     const list=yes?[...p.bought,n]:p.bought.filter(x=>x!==n);
     await save(date,p.rev,{rows:p.rows,missing:p.missing,bought:list,state:list.length===p.missing.length?'Ready to prepare':'Shopping pending',event:(yes?'Bought: ':'Still needed: ')+n,recipient:'kitchen'})
    }))
@@ -296,8 +320,22 @@ async function refreshToken(){
  const token=await firebase.messaging().getToken({vapidKey:device.vapid,serviceWorkerRegistration:await navigator.serviceWorker.ready});
  if(token&&token!==old)await db.runTransaction(async tx=>{const snap=await tx.get(ref);if(snap.data()?.token===old)tx.update(ref,{token})})
 }
+async function setRole(role){
+ await deviceRef().set({role},{merge:true});
+ show('today')
+}
+$('asPlanner').onclick=guard(()=>setRole('planner'));
+$('asKitchen').onclick=guard(()=>setRole('kitchen'));
+$('saveRole').onclick=guard(()=>setRole($('role').value));
 function syncSettings(s){
+ const oldRole=device.role;
  device=s.data()||{};$('phoneState').textContent=device.token?'Phone registered for this account. Delivery needs the private sender.':'No phone registered.';
+ $('pickRole').hidden=!!device.role;
+ $('planTab').hidden=device.role!=='planner';
+ if(oldRole!==device.role){
+  if(device.role!=='planner'&&!$('plan').classList.contains('hidden'))show('today');
+  renderDay();renderDishes();renderOrders()
+ }
  refreshToken().catch(()=>{$('feedback').textContent='Please enable this phone again to refresh reminders.'});
  for(const k of ['morning','evening','role','vapid'])if(device[k])$(k).value=device[k]
 }
@@ -312,7 +350,7 @@ $('enable').onclick=guard(async()=>{
  localStorage.setItem('kbh-push',auth.currentUser.uid);
  $('feedback').textContent='Saved. The sender must be connected before reminders arrive.'
 });
-async function disable(){if(device.token)await deviceRef().delete();localStorage.removeItem('kbh-push');if(firebase.messaging?.isSupported()&&Notification.permission==='granted')await firebase.messaging().deleteToken().catch(()=>{})}
+async function disable(){if(device.token)await deviceRef().set({role:device.role});localStorage.removeItem('kbh-push');if(firebase.messaging?.isSupported()&&Notification.permission==='granted')await firebase.messaging().deleteToken().catch(()=>{})}
 $('disable').onclick=guard(disable);
 $('logout').onclick=guard(async()=>{if(device.token&&'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('kbh-push')===auth.currentUser.uid)await disable();await auth.signOut();location.reload()});
 auth.onAuthStateChanged(user=>{
@@ -327,6 +365,6 @@ auth.onAuthStateChanged(user=>{
  }};
  for(const [key,fn] of Object.entries(handlers))unsubs.push(col(key).onSnapshot(s=>fn(s.docs.map(d=>({...d.data(),id:d.id}))),error));
  unsubs.push(deviceRef().onSnapshot(syncSettings,error));
- unsubs.push(db.onSnapshotsInSync(()=>{if(ready&&!$('authStatus').textContent.startsWith('Sync issue'))status(user.email+' · Shared kitchen')}));
+ unsubs.push(db.onSnapshotsInSync(()=>{if(ready&&!$('authStatus').textContent.startsWith('Sync issue'))status(user.email+' · '+(device.role==='planner'?'Planner':device.role==='kitchen'?'Kitchen':'Choose role'))}));
 });
 </script></body></html>
