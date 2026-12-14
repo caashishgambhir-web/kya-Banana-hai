@@ -44,10 +44,41 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 .calhead span{font-size:13px;text-align:center;padding:10px 0;font-weight:600}
 .calrow button:hover,.calrow button:focus-visible{box-shadow:inset 0 0 0 2px #43835d}
 @media(max-width:490px){main{padding:9px}.tabs{display:grid;grid-template-columns:repeat(3,1fr)}.calrow{grid-template-columns:43px repeat(4,minmax(0,1fr))}.calrow button{font-size:13px}.calhead span{font-size:clamp(10px,3vw,13px)}}
+.day-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px;border-radius:13px;background:#eef3ed;margin-bottom:8px}
+.day-switch button{margin:0;padding:10px 2px;background:transparent;color:#31543e;min-height:44px}
+.day-switch button[aria-pressed="true"]{background:#18483d;color:white;font-weight:700}
+.day-switch button[aria-pressed="true"]::before{content:"✓";margin-right:6px}
+.day-switch button:focus-visible{outline:3px solid #bc7b18;outline-offset:1px}
+
+button.cheat,.calrow button.cheat{background:#ffedcf;color:#723a08;border:1px solid #e9c48e;font-weight:650}
+.calrow button.cheat{grid-column:2/-1;border:0}
+.outside{border-left:4px solid #ce8124;padding:12px;background:#fff6e6;margin:12px 0;border-radius:8px;color:#683806}
+.outside strong{display:block;font-size:18px;margin-bottom:5px}
+#gear{float:right;font-size:26px;line-height:1;background:#ffffff22;color:white;padding:7px 11px}
+.tabs{display:flex;flex-wrap:nowrap}.tabs button{min-width:0;flex:1 1 auto;padding:8px 4px}
+.day-switch{grid-template-columns:repeat(3,minmax(0,1fr))}.day-switch button{font-size:14px}
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}
+.statgrid div{padding:10px 3px;border-radius:10px;background:#edf4ed;text-align:center}
+.statgrid strong{font-size:18px;display:block;color:#194937}
+.statgrid small{font-size:12px;color:#425d52}
+details{margin:12px 0}summary{cursor:pointer;font-weight:600;color:#225a48;padding:8px 0}
+.todo{border-left:4px solid #b46122}.need{color:#8a3f0d;font-weight:650}
+.buyline{display:flex;gap:6px;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;padding:6px 0}
+.buyline button{flex:none;font-size:14px}
+.verify{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.verify strong{grid-column:1/-1}.verify label{padding:9px 2px;background:#f3f5f1;border-radius:8px;font-size:13px;justify-content:center;min-height:44px}
+.verify label:has(:checked){background:#d9edda;color:#154832;font-weight:bold}
+.verify label:last-child:has(:checked){background:#ffe3cd;color:#833319}
+.verify label:nth-child(3):has(:checked){background:#daeafc;color:#173d68}
+.verify input{width:16px;height:16px}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:6px 3px;border-bottom:1px solid #ddd;text-align:right}td:first-child,th:first-child{text-align:left}
+.entry{border-top:1px solid #ddd;padding:8px 0}.entry input{margin-bottom:4px}
+.entry .amount{width:88px;margin:0 6px}.card p{line-height:1.45}
+@media(max-width:380px){.card{padding:12px}.day-switch button,.verify label{font-size:12px}.statgrid strong{font-size:16px}.statgrid small{font-size:11px}}
 </style>
 </head>
 <body>
-<header><h1>🥗 Kya Banana Hai</h1><p>Your shared family kitchen planner</p><div id="authStatus" class="status">Connecting…</div></header>
+<header><button id="gear" hidden data-tab="settings" aria-label="Settings" title="Settings">⚙</button><h1>🥗 Kya Banana Hai</h1><p>Your shared family kitchen planner</p><div id="authStatus" class="status">Connecting…</div></header>
 <main>
 <section id="login" class="card">
 <h2>Sign in</h2><p class="muted">Use the email and password created in Firebase Authentication.</p>
@@ -58,7 +89,7 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 <div id="app" class="hidden">
 <button id="notice" hidden></button>
 <div id="pickRole" class="card" hidden><h2>Choose your role once</h2><button id="asPlanner">Planner · decide & buy</button><button id="asKitchen">Kitchen · check & cook</button></div><nav class="tabs">
-<button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="dishes">Dishes</button><button id="planTab" data-tab="plan" hidden>Menu</button><button data-tab="shopping">Shopping</button><button data-tab="settings">Settings</button>
+<button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="dishes">Dishes</button><button id="planTab" data-tab="plan" hidden>Menu</button>
 </nav>
 <section id="calendar" class="panel hidden">
 <div class="calnav"><button id="back7" aria-label="Previous seven days">‹</button><button id="range7" title="Return to today"></button><button id="forward7" aria-label="Next seven days">›</button></div>
@@ -66,15 +97,15 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 <button class="secondary" id="reset7">Start from today</button>
 </section>
 <section id="today" class="panel">
-<div class="card"><div class="row"><button id="now" class="secondary">Today</button><button id="next" class="secondary">Tomorrow</button></div><input aria-label="Menu date" type="date" id="date"></div>
+<div class="card"><div class="day-switch" role="group" aria-label="Choose day"><button id="yesterday" aria-pressed="false">Yesterday</button><button id="now" aria-pressed="false">Today</button><button id="next" aria-pressed="false">Tomorrow</button></div><input aria-label="Menu date" type="date" id="date"></div>
 <div id="overview"></div></section>
 <section id="plan" class="panel hidden card"><h2>Plan your meals</h2>
 <label>Apply to<select id="mode"><option value="date">One date only</option><option value="cycle15">Repeat every 15 days</option></select></label>
 <input id="when" type="date" aria-label="Plan date"><p id="recurs" class="muted"></p>
-<div id="draft"></div>
+<div id="outsideAction"></div><div id="homeMeals"><div id="draft"></div>
 <label>Meal<select id="meal"></select></label><div id="choices"></div>
 <button id="send">Save menu</button>
-<p class="muted" id="hint"></p><button id="restore" class="secondary">Restore 15-day menu</button></section>
+<p class="muted" id="hint"></p><button id="restore" class="secondary">Restore 15-day menu</button></div></section>
 <section id="dishes" class="card panel hidden">
 <h2>Add a dish</h2>
 <label>Dish name</label><input id="dishName" placeholder="e.g. Paneer pulao">
@@ -82,12 +113,12 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 <div id="ingredientRows"></div>
 <button type="button" class="secondary" id="addIngredientRow">+ Add ingredient</button>
 <p class="muted">One name per row. Press Enter or tap + Add ingredient for another row.</p>
+<details id="portion"><summary>Nutrition &amp; serving size</summary><p class="muted">Match a reference recipe if the name is different.</p><input id="refFood" list="reference" placeholder="Optional recipe match"><label>Servings per person<input id="qty" type="number" min="0.1" step="0.1" max="20" value="1"></label></details><p class="muted" id="estimate"></p><datalist id="reference"></datalist>
 <button class="secondary" id="cancelEdit" hidden>Cancel edit</button><button id="addDish">Save dish</button>
 <h2 style="margin-top:20px">Your dishes</h2><input type="search" id="search" placeholder="Search dishes"><div id="dishList" class="muted">No dishes added yet.</div>
 </section>
-<section id="shopping" class="panel hidden card"><h2>Shopping list</h2><p class="muted">Approved items for today and upcoming days. Tick when bought.</p><div id="orders"></div>
-<h3>Other shopping &amp; earlier lists</h3><input id="extra" placeholder="Extra item"><button id="extraBtn">Add item</button><div id="extras"></div></section>
-<section id="settings" class="panel hidden card"><h2>Phone reminders</h2>
+<section id="settings" class="panel hidden card"><h2>Settings</h2>
+<details><summary>Earlier shopping items</summary><div id="extras"></div><input id="extra" placeholder="Extra item"><button id="extraBtn">Add item</button></details><h3>Phone reminders</h3>
 <p id="phoneState"></p><p class="muted">India time · The kitchen phone gets both reminders. The planner gets verification updates. Each account can register one phone.</p>
 <label>My role<select id="role"><option value="kitchen">Kitchen · check and cook</option><option value="planner">Planner · decide and buy</option></select></label>
 <button id="saveRole" class="secondary">Save role without notifications</button><br><label>Today's menu<input type="time" id="morning" value="07:00"></label><label>Tomorrow's menu<input type="time" id="evening" value="20:00"></label>
@@ -173,6 +204,10 @@ function renderCalendar(){
   const name=today?'Today':weekdays[Number(week(d).slice(-1))].slice(0,3);
   const dateBtn=btn(row,name+'\n'+Number(d.slice(-2)),()=>selectDay(d));
   dateBtn.setAttribute('aria-label','View '+pretty(d));
+  if(p.outside){
+   btn(row,'Cheat Day · Order from outside',()=>selectDay(d),'cheat');
+   continue
+  }
   for(const c of categories){
    const dishes=p.rows.filter(r=>r.meal===c).map(r=>r.name);
    if(c==='Other'&&!dishes.length)continue;
@@ -202,11 +237,131 @@ const linked=new URLSearchParams(location.search).get('date');
 $('date').value=linked&&/^\d{4}-\d\d-\d\d$/.test(linked)?linked:day();
 if(!$('date').value)$('date').value=day();
 follow=$('date').value===day();
+function highlightDay(){
+ const selected=$('date').value;
+ $('yesterday').setAttribute('aria-pressed',String(selected===day(-1)));
+ $('now').setAttribute('aria-pressed',String(selected===day()));
+ $('next').setAttribute('aria-pressed',String(selected===day(1)));
+}
+highlightDay();
 $('when').value=$('date').value;
-$('now').onclick=()=>selectDay(day());$('next').onclick=()=>selectDay(day(1));$('date').onchange=()=>selectDay($('date').value||day());
-function midnight(){if(lastDay!==day()){lastDay=day();if(follow)$('date').value=day();renderDay();renderOrders()}}
+$('yesterday').onclick=()=>selectDay(day(-1));$('now').onclick=()=>selectDay(day());$('next').onclick=()=>selectDay(day(1));$('date').onchange=()=>selectDay($('date').value||day());
+function midnight(){if(lastDay!==day()){lastDay=day();if(follow)$('date').value=day();renderDay();}}
 setInterval(midnight,60000);document.addEventListener('visibilitychange',midnight);
 $('meal').innerHTML=categories.map(n=>'<option>'+n+'</option>').join('');
+const foods={"ASC001":["Hot tea (Garam Chai)","tea cup",33.98,0.82,5.43,1.12,0,5.42,0.05,29.9],"ASC002":["Instant coffee","tea cup",104.2,2.88,16.44,3.36,0,16.27,0.27,93.9],"ASC003":["Espreso coffee","tea cup",81.7,2.77,10.49,3.39,0,10.36,0.23,92.1],"ASC004":["Iced tea","tall glass",33.1,0.09,8.64,0.04,0,8.64,0.07,3.77],"ASC005":["Raw mango drink (Aam panna)","tall glass",96.44,0.42,24.29,0.07,1.64,20.11,0.36,19.0],"ASC006":["Fruit Punch (with fresh juices)","tall glass",196.6,0.76,51.06,0.18,0.33,50.33,0.56,27.59],"ASC007":["Fruit Punch (with squashes)","tall glass",116.3,0.36,30.12,0.08,0.85,29.58,0.31,16.6],"ASC008":["Lemonade","glass",72.64,0.12,19.13,0.04,0.06,19.11,0.17,6.42],"ASC009":["Lem-o-gin","glass",76.76,0.29,19.81,0.1,0.46,19.21,0.31,7.84],"ASC010":["Cumin infused water (Jeere/Zeere ka pani)","glass",30.8,0.57,6.32,0.37,1.57,4.95,1.07,36.75],"ASC011":["Coco pine cooler","tall glass",141.54,2.4,24.71,4.32,1.11,23.87,0.54,76.98],"ASC012":["Summer cooler","tall glass",110.95,1.85,26.87,0.18,0.97,25.78,1.37,40.22],"ASC014":["Hot cocoa","cup",172.09,6.42,17.64,8.72,0,17.2,0.6,217.1],"ASC015":["Cold coffee with ice cream","tall glass",204.56,4.73,33.9,6.36,0.02,33.71,0.37,160.68],"ASC016":["Banana milkshake (Kele milkshake)","tall glass",225.63,6.37,31.6,8.19,0.88,27.49,0.46,216.42],"ASC017":["Mango milkshake (Aam milkshake)","tall glass",202.28,6.14,25.71,8.34,0.94,25.41,0.55,221.6],"ASC018":["Pineapple milkshake (Ananas milkshake)","tall glass",203.09,6.05,27.79,8.12,0,27.7,0.41,218.4],"ASC019":["Orange milkshake (Narangi milkshake)","tall glass",183.44,5.96,22.71,8.06,0,22.62,0.34,215.4],"ASC020":["Egg nog","tall glass",294.82,14.5,24.72,15.51,0.06,24.47,1.31,309.97],"ASC021":["Sweet Lassi (Meethi lassi)","tall glass",157.8,5.7,28.8,3,0,28.8,0.14,202],"ASC022":["Lassi (salted)","tall glass",79.76,5.73,7.86,3.04,0.08,7.8,0.15,202.24],"ASC023":["Cheese and chilli sandwich","triangle",121.6,3.79,15.28,5.45,1.16,1.33,0.55,63.44],"ASC024":["Egg sandwich (Ande ka sandwich)","triangle",145.12,4.41,14.8,8.02,0.95,0.95,0.73,55.89],"ASC025":["Cucumber sandwich (Kheere ka sandwich)","triangle",114.57,2.92,15.65,4.86,1.49,1.0,0.62,53.36],"ASC026":["Cheese and pineapple sandwich (Cheese aur ananas ka sandwich)","triangle",143.68,4.57,16.22,7.13,1.3,2.29,0.58,111.35],"ASC027":["Cheese and tomato sandwich (Cheese aur tamatar ke sandwich)","triangle",141.73,4.61,15.68,7.15,1.15,1.66,0.58,111.38],"ASC028":["Chicken sandwich","triangle",147.53,7.64,14.78,6.84,0.95,0.93,0.69,52.17],"ASC029":["Peanut and tomato sandwich (Moongfali aur tamatar ka sandwich)","triangle",177.04,5.79,17.34,9.8,2.45,1.71,0.96,57.12],"ASC030":["Rainbow sandwich","triangle",130.44,3.7,16.39,6.0,1.01,1.93,0.58,82.28],"ASC031":["Club sandwich","triangle",206.79,6.42,16.26,13.29,1.59,1.77,0.76,101.65],"ASC032":["Vegetarian club sandwich","triangle",164.37,4.52,16.31,9.39,1.7,1.72,0.64,101.47],"ASC033":["Pin wheel sandwich","triangle",86.84,2.44,3.9,6.95,0.26,0.41,0.38,18.89],"ASC034":["Carrot apple sandwich (Gajar aur seb ka sandwich)","triangle",208.22,5.15,28.25,8.87,3.56,5.15,1.75,114.8],"ASC035":["Salami sandwich","triangle",189.78,6.46,15.99,11.52,1.46,1.48,0.82,54.61],"ASC036":["Vegetable and mayonnaise sandwich","triangle",166.83,3.06,15.85,10.52,1.61,1.6,0.62,54.32],"ASC037":["Egg and tomato sandwich (Ande aur tamatar ka sandwich)","triangle",132.15,4.56,15.41,6.25,1.05,1.24,0.78,56.95],"ASC038":["Sweet open sandwich","triangle",144.11,2.94,23.15,4.81,1.39,7.22,0.68,50.26],"ASC039":["Mushroom and cheese sandwich (toasted)","triangle",172.27,5.9,15.92,9.85,1.73,1.6,0.64,130.56],"ASC040":["Cheese and tomato sandwich (toasted) (Cheese aur tamatar ke sandwich (toasted))","triangle",170.12,5.17,16.22,9.81,1.35,2.03,0.62,128.19],"ASC041":["Pea potato sandwich (toasted) (Matar aloo ka sandwich)","toasted triangle",146.56,4.09,22.37,4.82,2.56,1.18,0.98,57.02],"ASC042":["Paneer pea sandwich (toasted) (Paneer matar ka sandwich)","toasted triangle",221.79,11.02,21.38,10.64,1.88,5.68,1.12,243.61],"ASC043":["Chicken sandwich (toasted)","toasted triangle",143.1,10.33,16.09,4.54,1.4,1.82,0.85,85.49],"ASC044":["Pea keema sandwich (toasted) (Matar aur keema ka sandwich)","toasted triangle",145.39,9.36,17.14,4.75,2.08,1.64,1.28,59.91],"ASC045":["Classic club sandwich","triangle",448.86,15.06,41.33,25.84,3.63,4.15,2.44,240.77],"ASC046":["Sesame toast","toasted triangle",309.18,1.19,6.96,30.83,0.82,0.91,0.45,27.13],"ASC047":["Cracked wheat porridge (Meetha daliya)","bowl",328.71,10.65,35.75,16.44,2.5,20.62,1.3,305.8],"ASC048":["Semolina porridge (Suji/Rava daliya)","bowl",280.49,10.43,34.44,11.35,1.94,20.95,0.99,301.68],"ASC050":["Oatmeal Porridge","bowl",289.96,10.33,34.89,12.82,1.56,20.68,1.12,305.8],"ASC051":["Cornflakes with milk","bowl",326.17,9.98,41.56,14.23,2.16,27.73,1.18,296],"ASC052":["Rice flakes (Chiwda/Aval)","bowl",312.58,10.06,43.28,11.09,1.04,20.24,1.71,286.76],"ASC053":["Wheat flakes","bowl",312.58,10.06,43.28,11.09,1.04,20.24,1.71,286.76],"ASC054":["Murmura (Puffed rice)","bowl",315.02,10.06,43.56,11.24,0.77,20.33,1.74,288.53],"ASC055":["Puffed wheat (Murmure/Moori)","bowl",315.02,10.06,43.56,11.24,0.77,20.33,1.74,288.53],"ASC056":["Boiled egg (Ubla anda)","egg",68.49,6.69,0.18,4.59,0.17,0.0,0.97,26.8],"ASC057":["Fried Egg","egg",129.17,6.69,0.18,11.33,0.17,0.0,0.98,26.8],"ASC058":["Poached egg","egg",69.37,6.71,0.21,4.59,0.17,0.03,0.98,27.01],"ASC059":["Scrambled egg (Ande ki bhurji)","egg",109.18,7.2,0.95,8.55,0.17,0.76,0.99,45.22],"ASC060":["Baked egg","egg",221.04,12.0,15.57,12.78,1.04,1.68,1.5,165.69],"ASC061":["Plain omelette/omlet","omelette",389.55,13.82,0.92,36.81,0.17,0.74,1.93,69.21],"ASC062":["Stuffed egg omelette/omlet","omelette",533.21,22.54,6.03,46.57,1.97,4.11,2.4,235.56],"ASC063":["Pancake","pancake",85.97,2.4,8.66,4.57,0.28,1.4,0.29,33.6],"ASC064":["Keema pancake","pancake",194.58,9.94,10.55,12.41,0.93,2.42,1.02,45.22],"ASC065":["Vegetable pancake","pancake",146.64,4.53,14.33,7.7,2.9,2.44,0.92,50.24],"ASC066":["Jam and fruit pancake","pancake",106.57,2.49,13.63,4.61,0.79,5.16,0.34,35.56],"ASC067":["Khoa and coconut pancake","pancake",193.51,4.97,19.44,10.88,1.18,11.72,0.8,111.86],"ASC068":["Brown stock","cup",103.65,9.47,1.22,6.73,0.46,0.68,1.44,83.43],"ASC069":["Vegetable stock","cup",73.13,1.25,3.99,5.72,1.59,1.84,0.49,21.11],"ASC070":["Chicken stock","cup",112.33,13.86,1.38,5.68,0.39,0.74,0.69,13.42],"ASC092":["Hot and sour soup","soup bowl",123.85,12.25,6.98,5.16,2.36,2.58,1.68,41.98],"ASC094":["Cold cucumber soup (Thanda kheere ka soup)","soup bowl",90.13,5.61,8.6,3.74,1.65,6.28,0.6,187.26],"ASC096":["Chapati/Roti","chapati",72.83,2.12,12.83,1.28,2.27,0.36,0.82,6.2],"ASC097":["Plain parantha/paratha","parantha",166.31,2.82,17.11,9.4,3.03,0.48,1.1,8.26],"ASC098":["Potato parantha/paratha (Aloo ka parantha/paratha)","parantha",191.43,3.45,22.33,9.54,3.9,1.08,1.42,16.23],"ASC099":["Radish parantha/paratha (Mooli ka parantha/paratha)","parantha",183.58,3.3,20.55,9.53,4.33,1.31,1.39,23.76],"ASC100":["Cauliflower parantha/paratha (Phoolgobhi ka parantha/paratha)","parantha",181.39,3.8,19.19,9.64,4.77,1.17,1.62,22.41],"ASC101":["Dal parantha/paratha","parantha",205.73,5.2,23.03,10.01,4.96,1.09,1.88,18.32],"ASC102":["Sprouted moong parantha/paratha","parantha",175.32,3.29,18.64,9.53,3.44,1.13,1.49,15.59],"ASC103":["Pea parantha/paratha (Matar ka parantha/paratha)","parantha",206.68,6.06,23.31,9.53,6.08,1.39,1.93,25.46],"ASC104":["Keema parantha/paratha","parantha",238.16,9.41,18.36,13.91,3.44,0.99,1.8,19.36],"ASC105":["Paneer parantha/paratha","parantha",223.6,6.79,20.68,12.43,3.4,3.21,1.44,108.54],"ASC106":["Besan and spinach parantha/paratha (Besan aur palak ka parantha/paratha)","parantha",178.12,4.56,17.6,9.94,3.62,1.08,1.53,27.21],"ASC112":["Tandoori parantha/paratha","parantha",164.42,2.83,17.11,9.19,3.03,0.48,1.09,8.34],"ASC113":["Boiled rice (Uble chawal)","plate",351.57,7.81,77.16,0.55,3.74,0.67,0.72,8.11],"ASC114":["Plain pulao","plate",431.7,7.2,67.17,14.23,5.19,3.53,1.25,39.28],"ASC115":["Mixed vegetable pulao","plate",495.61,11.94,76.68,14.59,11.69,5.93,2.64,85.96],"ASC116":["Mushroom pulao","plate",445.44,9.04,68.16,14.44,6.74,3.58,1.4,48.52],"ASC117":["Sprouted moong pulao","plate",460.81,8.93,71.35,14.72,7.28,5.84,2.65,66.32],"ASC119":["Peanut pulao","plate",691.73,19.03,75.81,34.05,10.38,5.74,2.97,66.28],"ASC120":["Navratan pulao","plate",479.19,11.35,67.71,17.31,6.99,4.61,2.01,109.14],"ASC121":["Green chickpeas pulao (Choliya pulao/Hare chane ka pulao)","plate",620.7,17.45,98.67,17.25,11.29,8.88,3.41,67.78],"ASC122":["Mutton biryani/biriyani","plate",396.43,15.33,46.75,16.05,5.02,4.97,2.69,142.52],"ASC123":["Vegetable biryani/biriyani","plate",526.55,9.53,55.96,28.67,9.98,6.46,2.61,101.07],"ASC124":["Lemon rice (Pulihora, Elumichai sadam, Chitranna)","plate",562.69,13.58,69.01,25.15,8.05,2.48,2.46,40.54],"ASC125":["Sweet rice (Meethe chawal)","plate",749.13,7.29,148.12,15.88,3.93,86.26,1.18,39.56],"ASC126":["Curd rice (Dahi bhaat/Dahi chawal/ Perugu annam/Daddojanam/Thayir saadam)","plate",423.11,12.44,71.18,9.33,4.61,8.46,1.28,219.44],"ASC127":["Tamarind rice (Chintapandu pulihora/Puliyodharai/Puli sadam/Huli anna)","plate",476.86,9.53,83.19,10.91,6.54,14.89,3.69,65.11],"ASC128":["Spanish rice","plate",357.22,9.11,67.64,4.86,6.04,2.74,2.0,41.18],"ASC129":["Chinese fried rice","plate",423.65,14.24,47.08,19.09,8.13,5.17,3.47,121.9],"ASC133":["Macroni cheese pie","casserole dish",408.65,14.01,50.52,17.92,0.96,8.15,1.29,292.21],"ASC134":["Vegetable chowmein","plate",388.6,9.19,46.27,19.05,5.58,5.89,2.98,84.86],"ASC135":["Chicken chowmein","plate",521.04,21.8,45.8,28.35,5.66,5.62,3.07,89.87],"ASC136":["Cheese noodle ring","plate",531.34,24.74,55.47,24.32,5.04,11.3,3.12,394.72],"ASC138":["Penne platter","plate",463.9,13.18,54.58,22.78,2.85,11.77,2.35,176.96],"ASC141":["Fettuccine with spinach sauce","plate",458.85,11.02,43.29,27.8,2.75,4.2,4.55,190.59],"ASC142":["Naan","naan",152.3,4.28,27.52,2.65,1.02,2.97,0.69,46.79],"ASC144":["Idli","idli",34.47,1.16,7.06,0.08,0.58,0.07,0.17,2.01],"ASC146":["Masala dosa","dosa",345.08,6.89,41.02,16.44,5.29,2.78,1.65,32.67],"ASC147":["Semolina dosa (Suji/Rava dosa)","dosa",166.69,5.36,24.11,5.22,2.97,3.21,1.02,85.19],"ASC149":["Paneer kaathi roll","kaathi roll",424.15,10.26,29.82,29.01,3.57,4.89,2.1,150.8],"ASC150":["Makki ki roti","roti",224.37,2.97,20.56,14.32,4.41,0.59,0.95,12.55],"ASC151":["Washed moong dal (Dhuli moong ki dal)","bowl",138.51,7.42,16.36,4.66,3.24,0.33,1.77,23.49],"ASC152":["Washed urad dal (Dhuli urad ki dal)","bowl",181.52,7.43,17.29,8.82,4.52,0.95,2.13,30.3],"ASC153":["Split bengal gram with bottle gourd (Channa dal with ghiya/lauki)","bowl",204.25,7.78,19.8,10.05,7.59,2.92,2.75,39.97],"ASC154":["Dry washed urad","bowl",178.59,9.81,22.43,5.01,5.81,1.04,2.7,38.78],"ASC155":["Mixed dal","bowl",184.44,7.46,17.25,9.24,4.81,1.01,2.33,32.75],"ASC156":["Whole moong (Moong ki dal)","bowl",183.83,7.7,17.87,8.78,6.91,2.01,2.34,46.49],"ASC157":["Whole masoor (Masoor ki dal)","bowl",185.05,7.8,18.4,8.62,6.79,2.29,3.24,41.76],"ASC158":["Whole moth (Moth ki dal)","bowl",188.27,6.87,19.65,8.96,6.33,2.25,3.24,64.96],"ASC159":["Whole urad (Urad ki dal)","bowl",182.54,7.51,17.13,8.9,7.87,1.92,2.66,44.35],"ASC160":["Moti mahal dal (Urad rajmah mix dal)","bowl",295.72,11.27,25.06,16.22,9.69,4.89,3.02,109.33],"ASC161":["Black channa curry/Bengal gram curry (Kale chane ki curry)","bowl",168.7,6.79,16.93,7.93,9.58,2.82,2.92,64.61],"ASC162":["Chickpeas curry (Safed channa curry)","bowl",195.99,7.31,23.96,8.21,5.67,5.74,2.18,36.71],"ASC163":["Lobia curry","bowl",178.67,7.27,21.44,6.74,5.48,3.01,2.65,44.13],"ASC164":["Soyabean curry","bowl",195.8,12.5,8.11,12.22,8.8,3.19,3.35,78.11],"ASC165":["Kidney bean curry (Rajmah curry)","bowl",172.36,7.14,19.64,6.92,6.99,2.98,2.72,57.41],"ASC167":["Sambar","bowl",249.32,8.62,27.19,11.27,9.06,8.51,3.18,77.79],"ASC169":["Khatta channa","bowl",318.15,9.89,33.2,16.59,8.26,7.46,3.05,64.04],"ASC170":["Sprouted moong dal chat","plate",83.3,3.46,15.4,0.82,3.45,4.02,2.25,42.41],"ASC171":["Potato cauliflower (Aloo gobhi)","bowl",186.61,3.33,10.53,14.28,5.3,0.77,1.87,40.2],"ASC172":["Potato capsicum (Shimla mirch aloo)","bowl",189.24,2.12,13.14,14.07,3.05,0.81,1.3,24.79],"ASC173":["Cabbage and peas (Pattagobhi aur matar)","bowl",106.21,5.39,10.37,4.4,6.63,1.61,1.83,75.64],"ASC174":["Carrot and fenugreek leaves (Gajar methi)","bowl",118.11,4.0,7.96,7.26,8.45,4.02,5.18,245.74],"ASC175":["Potato fenugreek (Aloo methi)","bowl",276.04,4.59,17.3,20.51,5.98,1.11,5.17,220.17],"ASC177":["Brinjal bhartha (Baingan ka bhartha)","bowl",212.17,4.5,14.33,14.6,10.67,5.92,1.57,58.17],"ASC178":["Dry potato (Sookhe aloo)","bowl",109.08,1.71,15.2,4.42,1.98,0.35,0.88,18.18],"ASC179":["Beans with coconut (Nariyal aur sem/phali; Beans thoran)","bowl",196.84,3.92,6.57,17.04,8.35,3.08,2.01,77.64],"ASC180":["Cauliflower with coconut (Nariyal ke saath phoolgobhi)","bowl",197.56,3.95,5.97,17.29,7.88,2.55,1.99,52.9],"ASC181":["Carrot and cabbage with coconut (Nariyal ke saath pattagobhi aur gajar)","bowl",212.74,3.63,9.97,17.2,9.02,4.7,1.68,97.04],"ASC182":["Raw turnip with coconut","bowl",197.61,2.7,8.64,17.15,4.17,6.58,1.23,75.74],"ASC183":["Raw papaya with coconut (Papaya thoran)","bowl",198.51,2.3,8.34,17.08,6.45,5.71,1.23,50.46],"ASC184":["Stuffed okra (Bharwa bhindi)","bowl",104.25,2.3,4.26,8.46,4.58,0.53,1.3,96.01],"ASC185":["Stuffed round gourd (Bharwa tinde)","bowl",180.72,2.74,9.98,14.27,5.22,4.86,1.46,50.18],"ASC186":["Stuffed capsicum (Bharwa shimla mirch)","capsicum",114.13,1.68,10.36,7.16,2.52,1.52,0.77,19.04],"ASC187":["Stuffed brinjal (Bharwa baingan)","brinjal",51.5,0.85,2.19,4.28,2.27,0.51,0.42,13.49],"ASC189":["Stuffed tomatoes (Bharwa tamatar)","tomato",126.49,4.45,8.39,8.21,2.98,3.63,0.84,80.16],"ASC190":["Pea potato curry (Aloo matar)","bowl",279.89,9.66,27.01,14.22,10.01,5.17,2.82,58.52],"ASC191":["Pea paneer curry (Matar paneer)","bowl",373.94,18.32,25.77,21.49,9.15,10.8,2.99,291.76],"ASC192":["Pea mushroom curry (Matar mushroom)","bowl",258.74,10.73,20.55,14.31,10.71,5.06,2.68,62.95],"ASC193":["Pea curry (Matar ki sabzi)","bowl",285.63,12.51,25.5,14.17,12.31,5.5,3.33,67.88],"ASC194":["Pea vadi curry","bowl",292.93,13.32,25.57,14.59,12.31,5.53,3.45,67.88],"ASC195":["Paneer curry","bowl",357.15,15.78,16.99,25.06,2.83,12.72,1.63,382.52],"ASC196":["Lotus stem curry (Kamal kakdi curry)","bowl",223.25,3.09,18.69,14.67,6.36,4.22,3.46,53.8],"ASC197":["Gravy for kofta","bowl",174.88,2.43,8.78,14.41,2.73,5.19,1.05,55.21],"ASC208":["Baked vegetables","bowl",269.19,11.1,25.52,13.42,7.07,7.75,1.88,242.6],"ASC209":["Cauliflower musallam (Phoolgobhi musallam)","bowl",127.05,4.09,9.69,7.66,6.6,3.69,1.8,53.15],"ASC210":["Baked vegetables with spinach","bowl",329.47,13.63,29.35,17.06,9.85,8.84,4.91,333.0],"ASC211":["Baked potato with skin","bowl",106.41,2.69,8.71,6.66,0.94,1.3,0.39,70.58],"ASC212":["Shepherd's pie (vegetarian)","bowl",367.11,13.64,32.57,19.77,6.03,7.53,2.06,231.65],"ASC213":["Baked brinjal in tomato sauce","bowl",166.44,6.81,17.79,7.0,10.08,9.46,1.38,113.05],"ASC215":["Spinach paneer (Palak paneer)","bowl",229.55,11.92,13.09,14.07,5.63,7.54,5.47,334.65],"ASC217":["Sarson ka saag","bowl",124.26,4.25,7.53,8.29,5.22,1.07,3.44,190.14],"ASC219":["Avial","bowl",417.34,8.25,28.39,29.94,18.24,12.82,3.39,106.88],"ASC220":["Al yakhani","bowl",342.3,6.63,10.78,30.49,2.95,8.26,1.07,241.0],"ASC221":["Shahi paneer","bowl",405.86,13.13,17.22,32.01,3.64,13.0,1.61,325.15],"ASC222":["Paneer in butter sauce","bowl",228.3,10.95,15.21,13.81,2.35,11.74,1.33,267.46],"ASC223":["Methi malai paneer","bowl",377.04,14.2,15.76,28.54,2.85,11.6,1.49,355.73],"ASC226":["Kadhai Paneer","bowl",343.56,13.78,23.35,21.66,6.58,17.62,2.05,291.18],"ASC227":["Roghan josh","bowl",329.44,22.56,11.63,21.29,4.9,6.28,4.17,265.1],"ASC228":["Spinach mutton (Palak mutton)","bowl",390.38,27.91,16.76,22.89,10.85,6.88,11.55,470.83],"ASC229":["Pea keema curry (Matar keema ki sabzi)","bowl",457.3,29.0,21.46,27.98,10.18,6.25,4.64,122.42],"ASC230":["Keema kofta curry","kofta",63.82,4.04,2.33,4.29,0.62,0.88,0.52,20.61],"ASC231":["Kashmiri mutton koftas (Gushtaba)","gushtaba",296.19,19.26,9.25,20.57,1.9,6.46,2.58,159.72],"ASC232":["Mutton yakhni","bowl",241.73,19.2,1.96,17.88,1.56,0.29,3.85,205.71],"ASC233":["Chicken yakhni","bowl",249.63,26.88,1.96,15.38,1.56,0.29,2.35,71.2],"ASC234":["Mutton do piaza","bowl",603.07,30.88,13.61,47.41,6.34,9.56,5.38,390.24],"ASC239":["Shepherd's pie (with minced meat)","dish",267.88,13.98,15.12,16.66,1.96,3.19,1.58,39.96],"ASC240":["Chicken curry","bowl",320.38,29.24,8.38,18.77,3.49,4.44,2.15,67.66],"ASC242":["Butter chicken","large piece",377.04,30.06,10.31,23.94,3.64,6.52,2.54,69.57],"ASC245":["Fried chicken with tomato sauce (Fried chicken tamatar ki chutney kay saath)","piece",154.73,14.2,3.1,9.42,1.4,1.43,0.79,19.91],"ASC246":["Fish curry (Machli curry)","bowl",282.23,22.25,9.58,16.99,4.79,5.12,2.77,132.22],"ASC250":["Baked fish with cheese sauce","bowl",403.14,30.55,14.38,24.84,0.27,11.38,0.92,409.08],"ASC251":["Fish tikka","piece",41.65,5.68,1.39,1.47,0.42,0.42,0.5,11.35],"ASC252":["Tandoori fish","piece",224.23,26.15,5.55,10.85,1.36,3.75,1.08,87.08],"ASC253":["Paneer, apple and pineapple salad","bowl",245.07,10.01,21.52,13.06,4.25,16.4,2.17,265.61],"ASC254":["Russian salad","bowl",363.43,13.49,20.57,24.8,8.13,5.25,3.88,110.53],"ASC255":["Pasta salad","bowl",410.7,8.96,27.39,30.03,2.06,5.6,1.76,144.0],"ASC256":["Deviled egg","egg",157.45,7.93,3.56,12.33,1.84,1.32,2.41,58.85],"ASC257":["Hawain salad","bowl",682.64,16.63,55.91,44.28,15.32,20.42,4.36,237.74],"ASC258":["Mixed pulse and vegetable salad","bowl",141.23,8.05,23.72,1.42,5.03,2.31,3.61,87.73],"ASC259":["Sprouted moong salad","bowl",77.03,4.66,11.17,1.51,1.93,4.35,2.96,111.16],"ASC260":["Tossed salad","bowl",214.69,3.49,16.88,14.39,7.33,5.31,2.93,110.39],"ASC261":["Mixed vegetable salad with curd sauce","bowl",129.86,9.11,15.15,3.23,8.16,4.65,2.9,141.13],"ASC262":["Potato salad (Aloo ka salaad)","bowl",212.18,3.3,26.41,10.38,3.12,9.3,2.35,60.45],"ASC263":["Waldroff salad","bowl",349.42,3.63,27.16,24.78,4.6,20.29,2.63,72.21],"ASC264":["Coleslaw","bowl",116.99,1.89,8.53,8.11,3.57,5.53,0.96,56.43],"ASC265":["Fruit salad (Phalon ka salaad)","bowl",237.53,2.78,48.52,3.7,4.79,29.74,2.45,78.83],"ASC269":["Tomato onion raita (Tamatar aur pyaaz ka raita)","bowl",104.83,6.64,12.58,3.27,1.73,10.62,0.45,214.3],"ASC270":["Peanut raita (Mungfali ka raita)","bowl",184.48,10.54,11.41,11.02,2.32,8.72,0.9,214.18],"ASC271":["Sprouted moong raita","bowl",92.97,7.06,9.35,3.34,0.24,8.53,1.32,212.88],"ASC272":["Bottle gourd raita (Ghiya/Lauki ka raita)","bowl",85.96,6.07,8.79,3.15,1.3,8.01,0.35,211.09],"ASC273":["Cucumber raita (Kheere ka raita)","bowl",90.27,6.16,9.69,3.17,1.31,7.97,0.45,211.57],"ASC274":["Carrot and spinach raita (Gajar aur palak ka raita)","bowl",100.96,7.12,10.37,3.53,2.48,8.76,1.84,253.3],"ASC275":["Mint raita (Pudinay ka raita)","bowl",81.21,5.9,8.0,3.1,0.36,7.83,0.39,207.48],"ASC276":["Potato raita (Aloo ka raita)","bowl",118.85,6.65,16.14,3.22,1.18,8.01,0.53,208.61],"ASC278":["Sweet raita (Meetha raita)","bowl",190.55,6.22,34.43,3.42,1.96,29.49,0.41,209.11],"ASC281":["Saunth/Sonth chutney with tamarind/imli","teaspoon",25.05,0.18,5.94,0.03,0.17,5.54,0.48,9.69],"ASC282":["Rice kheer (Chawal ki kheer)","bowl",300.94,9.21,40.31,11.92,0.69,32.16,0.68,303.13],"ASC283":["Makhana kheer","bowl",299.94,9.21,35.82,13.92,0.32,32.09,0.78,310.49],"ASC285":["Vermicelli kheer (Semiya/Seviyan ki kheer)","bowl",279.08,7.8,36.9,11.61,1.15,29.73,0.69,243.58],"ASC286":["Semolina kheer (Suji/Rava kheer)","bowl",260.87,7.9,36.6,9.69,1.17,29.68,0.77,244.24],"ASC287":["Paneer kheer","bowl",304.78,13.1,29.03,15.55,0.2,28.55,0.76,418.7],"ASC288":["Cabbage kheer (Pattagobhi ki kheer)","bowl",212.47,7.3,24.75,9.66,1.3,23.62,0.6,261.4],"ASC289":["Carrot kheer (Gajar ki kheer)","bowl",217.16,7.14,25.67,9.8,1.87,24.51,0.7,254.73],"ASC290":["Cauliflower kheer (Phoolgobhi ki kheer)","bowl",249.49,9.25,26.74,12.03,1.68,25.85,0.92,309.76],"ASC291":["Moong dal kheer","bowl",312.82,11.97,40.11,12.06,1.6,32.1,1.14,306.77],"ASC292":["Phirni","bowl",337.0,10.12,46.75,12.61,1.04,31.31,0.66,303.48],"ASC293":["Semolina halwa (Suji ka halwa)","bowl",360.18,3.45,39.37,21.36,2.96,22.31,1.05,18.79],"ASC294":["Shahi suji halwa","bowl",375.84,3.42,43.68,21.36,2.91,26.75,0.97,18.32],"ASC295":["Carrot halwa (Gajar ka halwa)","bowl",289.71,5.22,31.1,16.33,4.45,28.28,1.28,179.46],"ASC296":["Egg halwa (Ande ka halwa)","bowl",289.25,7.58,38.2,12.94,0.47,36.53,1.39,34.52],"ASC297":["Potato halwa (Aloo ka halwa)","bowl",239.69,2.41,46.11,5.51,2.59,27.53,1.0,22.36],"ASC298":["Pumpkin halwa (Kaddu ka halwa)","bowl",295.0,2.06,42.8,13.66,4.61,41.3,0.98,37.74],"ASC299":["Moong dal halwa","bowl",333.68,7.97,38.37,16.86,2.53,24.41,1.44,105.31],"ASC300":["Caramel custard (steamed)","bowl",282.06,11.53,34.84,11.3,0,34.76,1.19,204.43],"ASC301":["Baked custard","bowl",226.9,11.53,20.14,11.3,0,20.06,1.16,203.03],"ASC302":["Soft Custard (stirred)","bowl",272.41,12.51,27.92,12.64,0,27.83,1.22,239.08],"ASC304":["Chocolate ice cream","ice-cream cup",659.28,16.58,57.17,41.72,0,56.87,1.76,312.53],"ASC305":["Mango ice cream","ice-cream cup",573.13,15.52,50.78,34.74,2.35,50.2,1.8,306.29],"ASC307":["Fruit Ice cream (Phalon ka Ice cream)","ice-cream cup",550.82,14.05,51.56,33.35,1.07,45.07,1.17,299.88],"ASC308":["Caramel ice cream","ice-cream cup",471.03,11.71,40.19,30.27,0.23,39.42,0.95,237.03],"ASC309":["Lemon souffle","souffle cup",399.36,16.47,31.83,23.75,0,27.67,1.34,141.75],"ASC310":["Orange souffle","souffle cup",410.61,16.59,34.65,23.73,0.55,30.03,1.58,144.05],"ASC311":["Vanilla souffle","souffle cup",408.58,16.78,32.15,24.35,0,27.97,1.26,153.56],"ASC312":["Chocolate souffle","souffle cup",416.5,17.33,32.43,25.0,0,27.91,1.57,157.4],"ASC313":["Pineapple souffle","souffle cup",396.21,16.29,31.34,23.68,0,27.18,1.23,135.8],"ASC314":["Apple mousse","bowl",390.28,15.36,46.59,15.6,5.83,38.54,1.74,123.22],"ASC315":["Rich chocolate mousse","cup",396.29,16.75,22.81,25.65,0,21.68,2.04,114.92],"ASC316":["Mango mousse","cup",348.68,8.95,25.5,23.62,2.47,24.81,0.97,143.35],"ASC317":["Orange and pineapple cream","bowl",90.18,1.28,10.66,4.84,0.92,10.13,0.36,31.19],"ASC318":["Charlotte rousse","bowl",476.36,10.01,86.22,12.1,2.55,51.8,1.34,88.42],"ASC319":["Triffle pudding","bowl",341.84,8.57,53.3,11.5,0.34,40.59,1.38,142.38],"ASC320":["Snow flakes pudding","bowl",302.78,14.87,25.67,15.8,0.11,25.49,1.33,322.22],"ASC321":["Kulfi","kulfi",265.87,8.67,30.53,12.69,0.33,28.06,0.53,302.15],"ASC322":["Steamed orange pudding","large slice",298.77,2.52,44.62,12.93,0.63,28.51,0.59,22.73],"ASC323":["Meringue and rice pudding","bowl",252.96,10.83,32.71,9.07,0.37,24.36,0.82,191.37],"ASC324":["Cheese pudding","large slice",343.59,13.61,23.23,22.15,0.06,22.46,1.05,272.57],"ASC325":["Chocolate pudding","large slice",351.2,5.88,49.03,15.7,0.87,34.27,1.0,106.97],"ASC326":["Bread and butter pudding","plate",206.85,6.88,24.17,9.7,1.2,14.59,1.11,129.99],"ASC327":["Queen of pudding","large slice",432.99,17.94,53.26,17.52,0.87,38.34,1.73,254.94],"ASC328":["Pineapple upside down pudding","large slice",344.4,4.21,47.75,15.92,1.07,29.62,0.91,34.81],"ASC329":["Date and nut pie","bowl",728.66,8.88,105.91,30.09,9.34,70.47,3.49,78.4],"ASC330":["Stewed apple with custard","piece",263.29,3.6,52.05,5.16,2.86,43.83,0.51,139.59],"ASC331":["Apple snowballs","piece",263.42,2.23,63.79,0.81,3.24,50.35,0.46,24.46],"ASC332":["Hot orange souffle","bowl",219.56,8.38,22.9,10.92,0.36,18.21,1.26,65.65],"ASC333":["Hot chocolate souffle","bowl",321.05,9.51,37.22,15.77,0.17,32.49,1.53,85.47],"ASC334":["Hot vanilla souffle","bowl",245.99,8.76,27.76,11.57,0.17,23.17,1.18,80.58],"ASC335":["Plain burfi (Burfi)","burfi",177.85,4.28,13.45,12.18,0.07,13.25,0.65,154.96],"ASC336":["Coconut burfi (Nariyal ki burfi)","burfi",265.38,5.0,18.25,19.65,1.99,17.88,1.03,154.82],"ASC337":["Bottle gourd burfi (Ghiya/Lauki burfi)","burfi",199.03,4.23,17.68,12.75,0.53,17.25,0.67,155.68],"ASC338":["Chocolate burfi","burfi",110.28,4.22,10.78,5.81,0,10.52,0.69,151.6],"ASC339":["Cashewnut burfi (Kaju burfi/Kaju katli)","burfi",120.9,1.57,10.87,8.16,0.32,9.01,0.51,3.71],"ASC340":["Gram flour burfi (Besan burfi)","burfi",161.6,4.29,17.85,8.58,1.31,10.9,0.56,61.57],"ASC341":["Semolina ladoo with khoya (Suji/Rava aur khoye ke ladoo )","ladoo",126.12,1.97,15.55,6.43,1.38,9.79,0.51,31.31],"ASC342":["Semolina ladoo with coconut (Suji/Rava aur nariyal ke ladoo )","ladoo",168.94,2.06,18.52,9.83,2.43,9.94,0.67,9.72],"ASC343":["Gram flour ladoo (Besan ladoo)","ladoo",168.11,3.15,22.07,8.02,1.56,13.31,0.53,8.93],"ASC344":["Sesame ladoo (Til ke ladoo)","ladoo",109.16,2.94,11.96,5.4,2.12,10.62,2.46,173.75],"ASC345":["Chenna murki","bowl",227.74,9.43,32.46,7.39,0,32.03,0.5,240.5],"ASC346":["Milk cake","slice",365.98,8.65,26.22,25.64,0.18,25.56,0.56,301.45],"ASC350":["Shahi tukre","tukra",193.43,2.82,42.25,2.59,0.52,35.36,0.38,77.93],"ASC376":["Cheese pizza","piece",327.1,7.59,40.15,16.3,2.55,4.48,1.43,126.53],"ASC381":["Paneer shaslik/tikka","plate",411.69,22.43,35.01,19.71,5.41,20.21,2.96,543.33],"ASC382":["Peanut brittle (Moongfali ki chikki)","piece",78.91,1.71,11.69,2.74,0.65,10.82,0.79,16.75],"ASC384":["Dry mango chutney (Sookhe aam ki chutney)","tablespoon",82.58,0.67,19.16,0.19,1.04,17.14,1.1,19.96],"ASC385":["Peanut chutney (Mungfali ki chutney)","tablespoon",54.26,2.48,2.07,4.0,1.2,0.58,0.42,7.31],"ASC386":["Coconut chutney (Nariyal ki chutney)","tablespoon",67.37,0.91,2.1,6.33,1.71,0.96,0.32,3.98],"ASC387":["Mint and coriander chutney (Pudinay aur dhaniye ki chutney)","tablespoon",26.98,0.74,5.57,0.13,1.14,4.18,1.25,28.25],"ASC395":["Custard tart","tart",161.73,2.67,20.55,7.69,0.65,6.67,0.35,41.2],"ASC396":["Lemon tart","tart",165.14,3.33,16.7,9.5,0.44,5.81,0.53,13.08],"ASC397":["Jam tart","tart",130.54,1.6,16.71,6.28,0.41,5.33,0.27,4.43],"ASC398":["Orange cream tart","tart",142.32,1.86,19.8,6.3,0.46,7.28,0.42,9.99],"ASC399":["Pineapple tart","tart",150.83,1.77,22.09,6.34,0.67,8.56,0.38,9.28],"ASC400":["Cheese and mushroom tart","tart",165.5,3.7,14.41,10.28,0.79,2.12,0.4,67.9],"ASC401":["Cottage cheese pie","pie",813.33,25.35,70.32,47.06,7.51,12.32,3.12,367.72],"ASC402":["Minced meat pie","pie",783.93,26.11,64.1,46.14,8.23,5.02,3.77,64.17],"ASC403":["Apple cinnamon pie","slice",458.28,5.94,59.65,21.62,3.13,21.17,1.16,28.59],"ASC404":["Lemon meringue pie","slice",352.07,6.08,55.07,12.8,0.69,33.21,1.05,26.34],"ASC405":["Chocolate meringue pie","slice",395.69,9.17,53.06,16.9,0.69,27.7,1.7,103.14],"ASC407":["Cream puffs","puff",160.19,3.4,11.58,11.2,0.28,4.3,0.42,27.45],"ASC408":["Chocolate eclairs","éclair",405.21,7.17,44.38,22.84,0.55,29.35,1.15,57.9],"ASC409":["Cheese balls","piece",402.95,1.31,2.84,42.92,0.11,0.37,0.19,17.75],"ASC411":["Minced meat patties","patty",345.0,8.93,19.81,25.41,1.0,1.14,1.21,24.97],"ASC412":["Cheese patties","patty",336.84,7.67,23.11,23.57,1.29,4.09,0.85,131.42],"ASC413":["Hot cheese souffle","bowl",525.53,27.25,16.04,39.26,0.36,8.64,2.46,502.02],"ASC414":["Hot potato souffle","bowl",460.78,20.2,31.41,28.04,2.41,6.53,2.89,208.45],"ASC415":["Hot fish souffle","bowl",524.16,41.17,13.54,33.9,0.36,6.14,2.58,213.39],"ASC416":["Hot spinach souffle","bowl",413.6,21.56,16.62,28.72,3.93,6.5,6.63,320.46],"ASC417":["Plain cream cake","piece",188.47,3.29,25.13,8.61,0.38,14.77,0.55,22.34],"ASC418":["Apple cake (Seb ka cake)","piece",197.25,3.36,26.85,8.75,0.83,15.99,0.61,26.51],"ASC419":["Marble cake","piece",189.78,3.38,25.12,8.72,0.38,14.77,0.6,21.22],"ASC420":["Chocolate cake","piece",197.59,3.54,26.57,8.94,0.38,16.24,0.64,24.22],"ASC421":["Orange cake","piece",186.18,3.18,25.13,8.44,0.43,14.77,0.55,15.47],"ASC422":["Fruit Loaf","slice",181.14,3.0,25.98,7.44,0.49,13.71,0.53,25.54],"ASC423":["Banana cake (Kele ka cake)","slice",258.3,3.83,26.52,15.46,0.76,15.28,0.76,15.62],"ASC424":["Chocolate chiffon cake","slice",227.06,4.2,27.59,11.51,0.51,17.67,0.78,30.71],"ASC425":["Christmas cake","slice",388.57,5.72,50.32,17.59,1.55,28.6,1.37,42.69],"ASC426":["Strawberry and vanilla cake with butter icing","slice",431.68,4.53,51.56,23.75,0.92,37.78,0.82,32.82],"ASC427":["Eggless cake","slice",193.93,4.95,28.13,7.16,0.41,16.89,0.37,129.84],"ASC429":["Swiss roll","swiss roll",159.31,4.62,30.57,2.38,0.34,20.84,0.75,15.25],"ASC430":["Pineapple pastry","pastry",189.99,5.53,26.5,7.19,0.66,17.19,0.79,39.21],"ASC431":["Black forest pastry","pastry",217.78,5.68,32.15,7.89,0.5,19.91,0.86,41.17],"ASC432":["Coconut finger","finger",196.52,5.07,30.43,6.34,1.34,20.41,0.93,17.19],"ASC439":["Chocolate walnut cookies (Chocolate aur akhrot ke cookies)","cookie",110.01,1.7,12.2,6.12,0.4,5.85,0.35,9.35],"ASC440":["Chocolate chip cookies","cookie",93.03,1.27,12.68,4.24,0.23,6.62,0.27,5.42],"ASC441":["Sweet plain biscuit","biscuit",54.47,0.84,7.19,2.53,0.15,3.11,0.13,6.13],"ASC442":["Chocolate biscuit","biscuit",57.49,0.89,7.81,2.59,0.15,3.66,0.17,6.28],"ASC443":["Coconut biscuit (Nariyal ke biscuit)","biscuit",81.56,1.08,8.04,5.09,0.68,3.89,0.25,7.09],"ASC444":["Sweet and salty biscuit (Meethay aur namkeen biscuit)","biscuit",43.74,0.66,4.83,2.4,0.18,0.77,0.11,3.99],"ASC445":["Peanut biscuit","biscuit",71.3,1.5,8.31,3.63,0.44,3.78,0.24,8.99],"ASC446":["Pin wheel biscuit","biscuit",80.41,1.07,10.84,3.71,0.23,4.62,0.22,8.49],"ASC447":["Saffron biscuit (Kesar biscuit)","biscuit",50.51,0.67,6.58,2.42,0.21,2.47,0.14,2.83],"ASC448":["Masala biscuit","biscuit",63.64,0.98,7.3,3.35,0.35,1.1,0.21,8.69],"ASC449":["Ice box cookies","cookie",51.87,0.79,7.77,2.0,0.18,3.7,0.14,2.56],"ASC450":["Ginger bread man","biscuit",108.45,1.96,17.9,3.27,0.47,8.65,0.63,11.27],"ASC451":["Danish cookies","biscuit",59.71,0.67,7.29,3.13,0.17,2.73,0.12,2.01],"ASC452":["Short bread cookies","biscuit",77.82,1.06,11.38,3.16,0.28,4.09,0.2,2.8],"ASC453":["Coffee biscuit","biscuit",71.63,1.19,8.0,3.96,0.27,3.73,0.22,8.41],"ASC454":["Melting moments","biscuit",72.86,0.95,9.29,3.62,0.31,4.16,0.2,5.06],"ASC455":["Ginger biscuit (Adarak ke biscuit)","biscuit",56.24,0.8,7.87,2.46,0.2,3.64,0.3,3.49],"ASC459":["Peanut burfi (Moongfali ki burfi)","burfi",116.63,1.97,10.19,7.8,0.87,9.12,0.31,5.33],"ASC463":["Split bengal gram sweet rice (Channa dal sweet rice)","plate",418.47,9.14,90.36,1.42,4.9,42.7,3.89,66.82],"ASC465":["Wheat flour and moong dal burfi (Atta aur moong dal ki burfi)","piece",115.78,2.58,15.75,4.83,1.58,8.17,0.61,6.61],"ASC466":["Spinach burfi (Palak burfi)","piece",105.57,2.36,11.12,5.94,1.02,10.56,0.92,81.61],"ASC467":["Sweet split chickpea roti (Sweet channa dal roti/Puranpoli)","roti",195.67,5.08,33.44,4.23,4.36,13.2,2.33,28.45],"ASC468":["Sprouted moong daliya","plate",352.54,8.86,46.68,14.88,9.87,5.27,4.09,71.49],"ASC469":["Sprouted moong poha","plate",368.51,10.7,50.9,13.17,5.99,3.68,4.64,54.32],"ASC470":["Pearl millet ladoo (Bajra ladoo)","ladoo",151.84,4.57,24.22,3.83,2.85,13.03,2.24,56.4],"ASC471":["Paushtik ladoo","ladoo",170.06,2.68,21.12,8.74,1.6,13.34,0.57,7.23],"ASC472":["Paushtik roti","roti",64.1,3.08,11.42,0.65,2.46,0.87,1.13,22.65],"ASC474":["Dhokla","piece",86.5,5.37,12.26,2.11,1.98,1.91,0.55,49.23],"BFP007":["Kashmiri tea (Kehwa)","tea cup",63.93,0.45,13.43,1.3,0.4,13.2,0.17,8.19],"BFP008":["Steeped hot coffee","tea cup",32.13,0.78,6.08,0.67,0,5.98,0.12,21],"BFP011":["Hot chocolate","tea cup",171.46,6.53,17.18,8.78,0,16.89,0.63,216.46],"BFP013":["Cold coffee (with cream)","tall glass",207.32,4.84,30.02,8.24,0,29.82,0.36,161.4],"BFP015":["Banana milkshake with ice cream (Kele ka milkshake ice cream ke saath)","tall glass",259.92,6.85,37.92,9.42,0.91,33.81,0.47,232.21],"BFP019":["Flavoured milkshake","tall glass",190.31,5.87,24.64,8.06,0,24.55,0.3,213.9],"BFP024":["Jal jeera","juice glass",42.34,0.61,9.38,0.36,1.33,8.0,1.17,34.61],"BFP026":["Gingo","tall glass",139.73,0.4,36.14,0.17,0.49,35.15,0.62,18.42],"BFP027":["Mintade","glass",229.84,0.19,60.39,0.13,0.15,59.68,0.3,11.95],"BFP029":["Canjee","glass",11.26,0.42,0.74,0.72,0.61,0.36,0.29,9.92],"BFP030":["Cauliflower canjee (Phoolgobhi ki canjee)","glass",12.32,0.69,0.62,0.76,0.88,0.17,0.4,11.19],"BFP031":["Potato canjee (Aloo canjee)","glass",31.76,0.85,5.24,0.76,0.83,0.2,0.43,10.16],"BFP036":["Vermicelli porridge (Semiya/Seviyan porridge)","bowl",310.85,9.9,41.89,11.83,1.91,27.91,0.81,289.29],"BFP039":["Semolina upma (Suji/Rava upma)","bowl",157.14,3.51,17.33,7.96,3.45,1.39,1.16,22.92],"BFP040":["Vermicelli upma (Semiya/Seviyan upma)","bowl",158.43,3.31,17.93,7.91,3.41,1.49,0.99,21.57],"BFP041":["Rice upma","bowl",160.73,2.79,19.08,7.92,2.25,1.2,0.71,18.67],"BFP042":["Bread upma","bowl",137.61,2.97,13.39,8.23,2.08,1.66,0.87,48.04],"BFP043":["Vegetable upma","plate",345.17,11.14,38.78,15.63,9.87,3.27,3.17,62.88],"BFP044":["Poha","bowl",160.78,3.32,19.13,7.72,2.03,0.48,1.65,20.56],"BFP045":["Vegetable poha","bowl",176.6,4.78,21.05,7.89,3.68,1.37,1.88,27.4],"BFP046":["Moong dal stuffed cheela/chilla (Moong dal ka cheela/chilla)","cheela",352.1,15.85,44.16,11.63,9.66,2.52,5.05,89.44],"BFP047":["Paneer stuffed cheela/chilla","cheela",435.68,24.28,40.68,18.87,8.55,8.1,5.13,321.25],"BFP052":["Indian style egg bhujia (Anda bhujia (Indian style))","small bowl",129.53,7.68,4.74,8.84,1.93,2.45,1.43,40.18],"BFP054":["French omelette/omlet","egg",143.51,6.82,0.28,12.82,0.26,0.06,1.08,31.51],"BFP055":["Puffy omelette/omlet","egg",142.99,6.7,0.06,12.8,0,0.06,0.91,26.57],"BFP056":["Orange omelette/omlet","egg",147.94,6.79,1.27,12.8,0,1.27,0.96,28.37],"BFP057":["Cheese and mushroom omelette/omlet","egg",263.2,12.4,2.15,22.81,1.19,1.38,1.29,190.43],"BFP058":["Spanish omelette/omlet","egg",239.32,12.54,7.75,17.39,3.86,1.56,1.95,48.22],"BFP059":["Mixed stock","cup",229.25,18.79,3.02,15.59,1.33,1.82,0.66,18.72],"BFP060":["Meat stock","cup",213,18.3,0,15.45,0,0,0.45,7.5],"BFP062":["White stock","cup",53.45,0.52,3.05,4.25,1.33,1.85,0.21,12.12],"BFP088":["Cold cucumber cream soup","bowl",45.43,1.29,6.73,1.29,2.8,1.95,0.63,30.67],"BFP089":["Cold tomato soup","bowl",46.4,0.31,1.62,4.27,0.44,0.6,0.28,11.52],"BFP090":["Chicken stew","bowl",378.63,21.35,13.19,26.46,5.4,4.26,2.67,93.6],"BFP091":["Veg paneer stew","bowl",344.74,16.54,24.2,19.91,7.29,11.49,3.24,380.17],"BFP108":["Onion-green chilli parantha/paratha (Pyaaz aur hari mirch ka parantha/paratha)","parantha",146.23,3.34,20.16,5.56,3.95,2.07,1.38,19.04],"BFP110":["Methi parantha/paratha","parantha",135.3,3.9,20.24,3.96,4.64,2.22,2.2,60.05],"BFP114":["Bathua poori","poori",544.24,2.14,12.59,53.75,1.7,0.38,0.87,28.02],"BFP115":["Gram flour poori (Besan poori)","poori",525.57,1.95,8.24,53.87,1.46,0.26,0.54,5.34],"BFP116":["Beetroot poori (Chukandar ki poori)","poori",543.14,1.97,12.65,53.71,1.44,0.56,0.62,5.54],"BFP117":["Peas poori (Matar ki poori)","poori",496.79,2.54,12.5,48.35,1.89,0.4,0.71,7.51],"BFP122":["Pizza","slice",436.35,20.36,29.56,25.94,5.07,4.1,1.98,229.6],"BFP124":["Bacon and mushroom pancake","pancake",191.57,8.29,10.29,12.88,1.93,1.49,0.66,54.36],"BFP125":["Cheese and tomato pancake","pancake",162.49,5.67,11.76,10.24,1.17,3.84,0.71,140.58],"BFP132":["Eggplant/Brinjal rice (Vangi bhat)","plate",538.09,15.37,92.42,10.7,12.92,12.7,5.57,104.88],"BFP133":["Kashmiri 'tahar'","plate",319.82,6.36,62.23,4.45,3.18,0.55,1.03,12.79],"BFP134":["Cumin pulao (Jeera/Zeera pulao)","plate",365.83,6.69,63.87,8.65,3.79,1.73,0.88,19.62],"BFP136":["Peas pulao (Matar pulao)","plate",513.75,18.38,86.9,8.98,15.16,6.16,3.7,85.79],"BFP137":["Split bengal gram dal and vegetable pulao (Channa dal and vegetable pulao)","plate",514.92,15.91,87.14,10.15,13.96,7.01,3.64,84.36],"BFP138":["Black channa pulao/ Bengal gram pulao (Kale chane ka pulao)","plate",498.16,13.64,85.54,10.23,10.69,7.9,3.07,65.53],"BFP143":["Mexican rice","plate",624.24,23.94,73.6,25.27,8.5,7.46,2.86,75.11],"BFP144":["Plain khitchdi (Plain khichri/khichdi)","small bowl",327.36,9.86,57.64,5.78,4.87,0.69,1.75,28.96],"BFP147":["Instant idli (with semolina)","idli",87.23,3.23,15.31,1.27,2.51,1.18,0.81,32.88],"BFP148":["Plain dosa","dosa",137.6,3.73,23.15,3.05,1.89,0.25,0.54,6.99],"BFP150":["Masala dosa mixed vegetable fillings","dosa",400.84,13.41,63.83,9.03,11.96,4.24,3.34,88.16],"BFP151":["Masala dosa paneer fillings","dosa",479.75,20.34,58.72,17.45,6.15,9.5,2.51,337.9],"BFP152":["Uttapam","uttapam",174.15,4.21,24.68,6.14,2.99,1.02,0.84,27.8],"BFP153":["Appam","appam",409.28,4.77,20.3,34.6,9.47,6.36,1.26,9.73],"BFP154":["Beans and macaroni","plate",345.99,11.65,36.21,17.83,5.21,4.26,1.9,220.83],"BFP157":["Meat and macaroni casserole","small casserole dish",647.01,36.63,64.58,40.72,4.75,3.99,7.41,273.44],"BFP159":["Spaghetti with paneer balls and tomato sauce","shallow dish",785.99,19.6,63.09,51.75,6.2,15.0,2.72,400.25],"BFP162":["Lasagne with vegetables","dish",865.02,29.96,103.75,37.96,11.66,24.03,10.0,577.89],"BFP165":["Home made egg noodles","curry bowl",541.78,14.73,96.55,9.84,3.59,2.33,2.58,35.9],"BFP170":["Sour lentils (Khatti dal)","curry bowl",126.18,8.04,21.9,0.45,4.43,4.54,3.09,30.07],"BFP171":["Urad special dehusked","curry bowl",184.84,8.36,23.59,5.77,6.66,3.52,2.21,43.67],"BFP172":["Arhar with spinach (Arhar dal aur palak)","curry bowl",213.09,8.27,19.22,11.11,5.22,0.93,3.61,87.96],"BFP174":["Moong dal with vadi","curry bowl",87.28,1.44,3.61,7.42,1.43,1.62,0.66,10.83],"BFP176":["Rasam with tamarind (Puli rasam/ Chintapandu rasam/ Charu/Saaru)","curry bowl",104.25,4.41,13.14,3.44,6.22,3.24,2.28,64.56],"BFP177":["Rasam with lemon (Nimmakaya rasam/Nimmakaya charu/Elumichai rasam/Nimbe hannina saaru)","curry bowl",96.27,4.36,11.22,3.45,6.06,1.75,2.03,61.36],"BFP178":["Green gram whole with baghar (Sabut moong dal with tadka)","bowl",143.19,7.29,15.34,5.6,6.81,0.33,2.27,56.51],"BFP179":["Urad sabut special","bowl",350.76,10.29,22.23,24.13,9.5,3.82,3.14,94.76],"BFP185":["Kabuli channa curry","bowl",243.87,10.39,27.13,10.87,3.97,4.41,3.39,113.91],"BFP187":["Besan gatte curry","bowl",484.17,19.83,41.56,27.41,8.3,11.5,4.84,386.26],"BFP190":["Dry masala chops","chops",199.37,13.4,4.87,14.08,1.26,3.35,2.05,165.68],"BFP194":["Mutton korma","bowl",423.78,25.99,9.28,31.28,2.85,5.99,4.0,289.75],"BFP197":["Minced meat ball curry","bowl",409.6,25.43,10.66,29.28,5.55,4.75,3.75,88.95],"BFP198":["Boti kebab","kebab",72.66,5.04,1.67,5.07,0.41,1.14,0.77,53.97],"BFP199":["Mutton seekh kebab","kebab",60.25,5.06,1.4,3.79,0.85,0.63,0.99,52.83],"BFP204":["Soya chunks korma (Nutrinugget korma)","bowl",326.86,9.6,19.08,23.62,6.39,11.6,2.94,223.1],"BFP205":["Mushroom matar","bowl",186.06,7.34,14.02,10.8,8.24,3.66,2.14,56.33],"BFP206":["Soya chunks and peas (Nutrinugget matar)","bowl",184.17,6.75,12.97,11.39,6.37,3.66,2.2,45.3],"BFP208":["Spinach mushroom (Palak mushroom)","bowl",140.54,5.73,8.72,8.72,6.7,2.94,4.97,146.8],"BFP212":["Roast chicken","joint",266.62,27.32,0.13,17.42,0.04,0.06,1.05,18.15],"BFP214":["Shahi chicken masala","bowl",571.54,34.3,14.19,41.96,3.36,9.98,3.12,288.68],"BFP216":["Tomato chicken","bowl",196.84,18.63,3.76,11.84,2.51,1.64,1.53,37.43],"BFP217":["Creamy chicken","bowl",332.36,29.39,6.8,20.82,1.51,4.59,1.79,109.52],"BFP218":["Broccoli chicken ala king","bowl",282.27,18.83,12.6,17.88,4.54,5.87,1.83,173.19],"BFP220":["Ginger chicken","bowl",495.91,31.65,21.5,31.64,4.66,7.48,3.7,70.68],"BFP222":["Chicken korma","bowl",513.46,34.12,18.84,33.57,6.31,11.53,3.68,238.28],"BFP223":["Bengal fish curry (Bengali machli curry)","bowl",339.76,22.55,13.72,21.82,5.98,7.41,2.63,137.97],"BFP229":["Fish in coconut milk (Nariyal ke doodh ke saath machli)","dish",280.64,28.19,8.89,14.43,4.93,5.04,2.98,71.43],"BFP230":["Prawn curry (with coconut) (Jhinga curry)","bowl",313.44,24.44,8.88,19.83,4.48,5.82,2.74,106.57],"BFP231":["Baked stuffed fish","fish",742.09,98.2,12.91,33.02,2.29,2.11,2.16,114.39],"BFP232":["Fish pie","pie",369.44,28.27,23.66,17.64,2.31,3.46,1.4,110.47],"BFP233":["Crispy baked fish","casserole dish",391.68,31.0,27.13,18.15,3.42,4.32,1.54,169.9],"BFP234":["Fish souffle","dish",412.61,31.04,15.18,25.24,0.57,6.18,1.74,188.64],"BFP239":["Potato curry (Aloo ki sabzi)","bowl",180.52,3.06,21.0,9.01,4.88,3.19,1.96,47.84],"BFP240":["Egg curry (Anda curry)","bowl",178.13,8.16,6.11,13.35,3.17,2.87,2.3,63.04],"BFP241":["Vegetable curry with coconut","bowl",308.67,10.31,26.7,17.3,12.43,5.24,3.52,72.92],"BFP242":["Curd with potatoes (Dahi aloo)","bowl",227.19,5.93,27.1,10.32,4.5,6.9,1.79,137.91],"BFP257":["Spinach and potato (Palak aloo)","bowl",191.57,5.46,19.81,9.45,6.83,3.13,5.32,146.35],"BFP258":["Mooli bhujia","bowl",180.96,3.35,9.41,14.39,4.68,2.13,4.69,261.67],"BFP259":["Bathua bhujia","bowl",180.36,4.49,7.2,14.46,7.55,2.14,4.68,329.07],"BFP261":["Cabbage rolls (dry) ((Pattagobhi rolls) (dry))","roll",118.47,6.82,5.07,7.78,1.53,1.05,0.81,26.22],"BFP262":["Cabbage rolls (curry) ((Pattagobhi rolls)(curry))","roll",181.48,8.39,10.24,11.89,3.42,5.54,1.38,43.43],"BFP263":["Dry arbi (Sookhi arbi)","bowl",270.69,4.24,22.28,17.99,4.96,3.11,1.37,45.67],"BFP264":["Masala arbi","bowl",215.37,3.49,18.77,13.83,3.6,0.94,1.15,37.27],"BFP266":["Peas brinjal bhartha (Matar baingan bhartha)","small bowl",221.23,5.37,13.13,15.84,9.5,4.12,1.64,51.35],"BFP269":["Okra/Lady's fingers fry (Bhindi sabzi/sabji/subji)","bowl",184.32,3.04,7.49,15.43,5.94,2.37,1.47,112.92],"BFP272":["Beans foogath","small bowl",190.35,3.67,5.9,16.71,7.51,3.07,1.73,80.07],"BFP273":["Stuffed bittergourd (wet) (Bharwa karele)","bowl",254.05,2.13,7.32,23.85,4.48,3.06,1.43,26.99],"BFP276":["Cauliflower, pea and potato bhujia (Phoolgobhi, matar aur aloo bhujia)","bowl",182.93,5.27,15.74,10.59,6.24,2.81,1.87,40.26],"BFP277":["Vegetable jalfrezi","bowl",68.88,1.41,5.46,4.4,2.99,1.81,0.69,27.27],"BFP278":["Vegetables stir fry","small bowl",119.59,4.02,12.41,5.72,5.34,3.32,1.34,51.67],"BFP279":["Broccoli delight","bowl",81.19,4.97,4.67,4.96,5.64,2.15,1.42,53.84],"BFP280":["Dhansak (vegetarian)","bowl",199.57,8.01,17.54,10.07,10.05,2.18,3.05,63.64],"BFP282":["Cauliflower basket","portion",219.61,12.57,9.59,14.2,5.79,3.54,2.22,241.92],"BFP284":["Stuffed bottle gourd (Stuffed ghiya/lauki)","portion",330.81,20.72,15.48,20.6,4.19,5.4,2.33,255.0],"BFP286":["Ducheese potato","potato",60.38,1.55,4.7,3.87,0.56,0.12,0.33,7.77],"BFP287":["Roast potatoes","potato",67.49,1.18,11.22,1.82,1.32,0.25,0.44,8.02],"BFP288":["Stuffed baked potatoes","potato",104.25,3.97,11.48,4.57,1.36,0.42,0.84,26.76],"BFP289":["Potato nests","nest",213.71,10.93,21.15,9.12,4.76,2.7,1.66,105.78],"BFP290":["Parsley potato","bowl",129.67,1.62,14.99,6.81,1.73,0.37,0.6,12.4],"BFP292":["Fricassee of Mushroom","dish",299.55,10.25,22.84,18.63,3.47,7.04,1.01,238.62],"BFP293":["Cauliflower au gratin","bowl",490.71,14.98,30.72,34.32,4.85,10.14,1.93,402.56],"BFP294":["Vegetable and cheese pie","dish",615.15,19.53,42.46,40.15,9.27,13.06,2.81,482.32],"BFP296":["Spinach souffle","small bowl",300.87,14.74,12.57,21.08,2.88,1.78,4.31,267.83],"BFP299":["Beetroot and egg salad (Chukandar aur ande ka salad)","small bowl",188.94,7.47,7.57,14.36,1.23,4.38,1.22,40.33],"BFP300":["Sour cream potato salad","small bowl",276.51,6.55,20.54,18.43,2.74,1.89,2.04,52.74],"BFP301":["Tossed green salad","small bowl",108.73,2.91,8.32,7.06,2.89,4.14,2.76,73.49],"BFP302":["Spring basket salad","basket",336.96,7.06,24.37,23.72,6.49,3.08,1.79,95.86],"BFP303":["Cucumber and yogurt salad (Kheere aur dahi ka salad)","small plate",41.58,2.41,5.44,1.07,1.91,2.62,0.6,78.83],"BFP305":["Chicken and tomato towers","stuffed tomato",265.55,18.22,6.24,18.46,3.02,3.19,2.04,46.33],"BFP306":["Jellied sunshine fruit salad","small mould",121.43,14.54,10.45,2.11,4.47,7.11,2.16,92.3],"BFP307":["Tomato aspic","small mould",107.16,14.62,10.69,0.56,3.37,6.82,2.51,94.21],"BFP308":["Frozen frosty fruit salad (Phalon ka salaad)","slice",241.17,3.91,36.37,9.72,0.61,33.51,0.95,66.67],"BFP313":["Curd dressing","cup",164.82,11.68,16.79,6.07,0.46,15.83,0.37,407.04],"BFP316":["Carrot raita (Gajar ka raita)","bowl",102.15,6.52,11.33,3.45,2.66,9.45,0.87,231.33],"BFP318":["Pumpkin raita (Kaddu ka raita)","bowl",94.53,6.35,10.23,3.2,1.77,9.31,0.57,221.21],"BFP320":["Mint and peanut raita (Pudinay aur moongfali ka raita)","bowl",149.21,9.38,9.74,8.25,2.38,8.22,2.24,254.36],"BFP321":["Spinach raita (Palak ka raita)","bowl",107.18,8.02,10.28,3.78,2.83,8.06,3.27,290.45],"BFP322":["Bathua raita","bowl",110.53,8.38,10.79,3.58,4.46,8.34,2.98,419.16],"BFP325":["Pineapple raita (Ananas ka raita)","bowl",107.6,6.19,13.69,3.21,2.21,12.89,0.43,213.68],"BFP326":["Banana raita (Kele ka raita)","bowl",141.42,6.56,21.46,3.29,1.58,16.06,0.49,211.62],"BFP327":["Mango raita (Aam ka raita)","bowl",107.0,6.2,13.07,3.41,1.42,12.5,0.55,216.12],"BFP328":["Guava raita (Amarood ka raita)","bowl",102.22,6.65,11.55,3.29,4.77,10.66,0.45,217.5],"BFP329":["Grapes raita (Angoor ka raita)","bowl",115.31,6.31,15.34,3.28,1.13,13.52,0.41,213.67],"BFP334":["Bottle gourd kheer (Ghiya/Lauki kheer)","bowl",225.06,7.23,26.78,10.32,1.46,25.78,0.6,252.12],"BFP336":["Pumpkin kheer (Kaddu ki kheer)","bowl",231.16,7.39,27.94,10.34,1.68,27.09,0.65,255.94],"BFP338":["Apple kheer (Seb ki kheer)","bowl",270.47,7.11,37.74,10.58,1.7,35.62,0.61,251.75],"BFP345":["Caramel custard (baked)","small bowl",276.68,11.53,33.72,11.3,0,33.65,1.19,204.27],"BFP346":["Vanilla ice cream without egg","ice cream cup",359.87,4.23,22.36,28.56,0,21.17,0.16,127.89],"BFP347":["Vanilla ice cream with egg","ice cream cup",389.15,7.54,21.21,30.84,0,21.17,0.61,140.23],"BFP348":["Strawberry ice cream","ice cream cup",392.13,7.55,22.29,30.84,0,21.1,0.61,140.2],"BFP350":["Chocochip ice cream","ice cream cup",481.38,8.43,33.4,35.74,0,32.06,1.01,145.97],"BFP351":["Choconut ice cream","sundae glass",658.8,12.12,55.62,44.47,1.22,50.55,2.13,162.03],"BFP352":["Pear chocholate sunday","sundae glass",447.25,5.08,36.6,31.96,0.18,35.11,0.58,138.13],"BFP353":["Chocolate sauce","tablespoon",43.87,0.32,7.2,1.73,0,7.01,0.19,3.13],"BFP354":["Coffee ice cream","ice cream cup",249.84,5.22,23.37,15.64,0,22.14,0.25,158.77],"BFP355":["Coffee pear alaska","dish",510.74,7.22,48.48,33.09,0.38,42.27,0.56,151.75],"BFP356":["Crunchy butterscotch","cup",519.63,5.83,37.33,39.34,0.88,33.21,0.48,135.39],"BFP358":["Peach melba ice cream","sundae glass",460.14,4.71,37.36,33.23,0.14,30.59,0.26,138.71],"BFP359":["Vanilla ice cream with apples in hot cherry sauce","dish",492.66,4.35,57.09,28.74,0.65,35.61,0.41,141.39],"BFP361":["Grape and orange whip","orange case",69.44,1.71,8.13,3.17,1.17,6.85,0.65,21.05],"BFP362":["Honey banana cream","tall stemmed glass",415.37,9.19,45.14,22.09,2.32,34.79,0.76,144.07],"BFP363":["Raspberry bavarian cream","small mould",355.75,7.92,42.24,18.67,5.2,36.25,0.73,62.56],"BFP364":["Fruit delight","small mould",366.25,7.13,31.15,24.25,0.32,30.89,0.51,245.18],"BFP365":["Creamy chocolate mousse","dish",467.38,13.89,19.32,36.82,0,18.22,1.95,91.75],"BFP366":["Cold lemon souffle","souffle dish",411.92,14.29,37.89,23.72,0,33.65,1.28,133.44],"BFP367":["Cold orange souffle","souffle dish",417.82,14.33,39.26,23.7,0.27,34.8,1.38,133.77],"BFP368":["Cold pineapple souffle","souffle dish",413.18,14.2,38.42,23.68,0,34.18,1.23,130.26],"BFP369":["Cold vanilla souffle","souffle dish",423.71,14.67,38.44,24.35,0,34.2,1.23,147.43],"BFP370":["Cold chocolate souffle","souffle dish",455.69,15.47,41.84,26.4,0,37.2,1.66,152.87],"BFP371":["Stewed fruit (with pear)","bowl",89.56,0.3,21.96,0.39,3.42,21.3,0.25,7.15],"BFP372":["Apricot fool","tall stemmed glass",550.09,3.51,76.85,25.92,2.28,48.63,1.66,60.24],"BFP373":["Pavlova","meringue",725.45,6.67,79.0,44.44,0.21,73.66,0.92,83.19],"BFP379":["Apple crumb pudding","small plate",216.99,1.51,34.55,8.72,1.3,27.21,1.03,37.81],"BFP380":["Steamed cake with chocolate sauce","small mould",718.54,10.69,69.17,45.25,0.69,46.94,2.03,161.27],"BFP382":["Hot lemon souffle","bowl",188.63,6.43,19.82,9.64,0.17,14.66,0.67,59.25],"BFP388":["Chum chum","piece",405.44,4.73,88.13,5.98,0.05,86.8,0.4,195.11],"BFP389":["Dil bahar","piece",405.44,4.73,88.13,5.98,0.05,86.8,0.4,195.11],"BFP390":["Rasbhari","piece",405.44,4.73,88.13,5.98,0.05,86.8,0.4,195.11],"BFP391":["Rajbogh","piece",420.55,5.38,88.57,7.17,0.35,87.02,0.53,198.89],"BFP392":["Rasgulla","piece",405.44,4.73,88.13,5.98,0.05,86.8,0.4,195.11],"BFP393":["Rasmalai","piece",430.28,5.12,92.6,6.69,0.23,91.13,0.49,197.78],"BFP396":["Khoa coconut burfi","piece",206.76,5.01,18.37,13.07,2.04,17.89,1.05,155.7],"BFP397":["Danedar burfi","piece",143.47,4.53,17.22,6.6,0.12,16.74,0.34,150.25],"BFP401":["Semolina burfi (Suji/Rava burfi)","piece",163.25,1.62,22.05,7.9,1.31,13.42,0.47,6.96],"BFP403":["Pumpkin coconut burfi (Kaddu aur nariyal ki burfi)","piece",111.94,1.05,10.24,7.61,2.58,9.69,0.47,13.08],"BFP404":["Khoa ladoo","piece",178.21,5.49,15.49,10.84,1.39,15.01,1.01,161.38],"BFP406":["Wheat and gram flour ladoo (Atta besan ladoo)","piece",151.76,2.84,15.28,9.03,1.82,5.58,0.72,10.67],"BFP407":["Semolina ladoo with nuts (Suji/Rava ladoo with nuts)","piece",138.63,1.71,15.07,7.99,1.34,6.21,0.57,5.66],"BFP412":["Sesame chickpeas brittle (Til aur channe ki chikki)","piece",98.96,2.97,17.67,1.63,1.94,12.77,1.68,52.76],"BFP413":["Murmura chikki","piece",66.63,0.56,15.64,0.08,0.1,12.67,0.87,16.62],"BFP415":["Masala onion pakora/pakoda (Pyaaz ke pakode)","pakora",389.03,1.44,4.57,40.63,1.02,1.11,0.3,7.8],"BFP416":["Masala green chilli pakora/pakoda (Hari mirch kay pakode)","pakora",458.92,1.53,3.81,48.73,0.92,0.19,0.32,5.89],"BFP420":["Chicken pakora/pakoda","pakora",404.34,4.13,3.12,41.78,0.66,0.15,0.35,6.22],"BFP421":["Fish pakora/pakoda","pakora",395.39,4.09,3.12,40.79,0.66,0.15,0.43,8.67],"BFP431":["Vegetable samosa","samosa",447.23,2.23,13.34,42.62,1.54,0.75,0.6,10.47],"BFP439":["Khaman (dhokla)","dhokla",64.93,2.28,6.35,3.32,1.77,1.62,0.69,6.3],"BFP440":["Instant dhokla","dhokla",87.99,3.26,10.24,3.98,1.52,2.92,0.45,28.29],"BFP442":["Tomato ginger chutney (Tamatar adarak ki chutney)","tablespoon",7.33,0.17,1.5,0.05,0.35,1.04,0.18,3.88],"BFP443":["Mint tomato chutney (Pudinay aur tamatar ki chutney)","tablespoon",8.26,0.29,1.56,0.07,0.5,1.04,0.39,9.0],"BFP444":["Coriander chutney (Hare dhaniye ki chutney)","tablespoon",8.11,0.26,1.54,0.07,0.47,1.04,0.31,7.53],"BFP445":["Gooseberry chutney (Amla chutney)","tablespoon",6.9,0.23,1.42,0.1,0.74,0.01,0.2,7.44],"BFP446":["Walnut chutney (Akhrot ki chutney)","tablespoon",45.92,1.17,1.1,4.15,0.38,0.55,0.22,14.82],"BFP447":["Saunth/Sonth chutney with ginger","tablespoon",27.71,0.09,6.79,0.03,0.1,6.26,0.23,4.99],"BFP448":["Gun powder chutney","tablespoon",43.47,3.0,6.63,0.37,1.94,0.16,0.72,9.58],"BFP450":["Dessicated coconut chutney (Sookhe kase nariyal ki chutney)","tablespoon",37.47,1.39,3.97,1.72,1.42,1.13,0.59,7.96],"BFP451":["Curd mint dip","tablespoon",25.09,1.59,3.0,0.8,0.25,2.58,0.27,56.95],"BFP452":["Curd vegetable dip","tablespoon",15.63,1.08,1.68,0.54,0.17,1.51,0.1,36.03],"BFP453":["Mayonnaise vegetable dip","tablespoon",103.28,1.29,2.05,10.04,0.17,1.88,0.12,39.13],"BFP455":["Tomato and cucumber sandwich (Tamatar aur kheere ka sandwich)","sandwich",118.66,3.17,16.15,4.97,1.66,1.41,0.91,60.44],"BFP456":["Tomato sandwich (grilled)","sandwich",145.77,4.8,16.34,7.2,1.47,1.98,0.68,115.81],"BFP457":["French sandwich (toasted)","sandwich",208.46,7.61,16.54,12.84,1.53,2.03,1.38,112.44],"BFP458":["Peanut butter cucumber sandwich","sandwich",134.44,5.0,16.44,5.83,1.85,1.61,0.73,52.68],"BFP459":["Mint and peanut sandwich","sandwich",134.29,3.52,15.62,6.81,1.8,1.37,0.83,56.44],"BFP460":["Spicy chutney sandwich","sandwich",143.92,5.04,19.62,5.52,2.15,2.28,0.87,89.11],"BFP461":["Chicken walnut sandwich (Chicken aur akhrot ke sandwich)","sandwich",190.4,8.38,15.07,11.17,1.02,1.18,0.74,52.26],"BFP463":["Rolled sandwich","sandwich",64.47,1.42,7.63,3.36,0.45,0.59,0.27,25.89],"BFP466":["Ribbon sandwich","ribbon",102.29,2.68,10.58,5.72,1.25,1.99,0.45,67.48],"BFP467":["Checker board sandwich","square",128.17,2.71,9.54,9.07,0.82,1.07,0.41,69.17],"BFP468":["Submarine sandwich","hot dog bun",421.63,11.83,26.44,29.78,2.41,4.86,2.39,140.63],"BFP470":["Cheese open sandwich","sandwich",150.74,5.41,15.63,7.83,0.96,1.78,0.67,140.94],"BFP471":["Sunset and sunrise open sandwich","sandwich",199.68,7.1,15.63,12.53,1.15,1.61,1.06,94.39],"BFP472":["Danish luncheon sandwich","sandwich",167.41,7.8,15.35,8.72,1.31,0.98,1.1,66.62],"BFP473":["Chicken and corn open sandwich","sandwich",203.92,9.35,20.82,9.57,1.81,2.68,0.87,70.58],"BFP476":["Chocolate sponge cake","piece",168.7,6.42,27.81,3.87,0.37,17.58,1.28,23.9],"BFP478":["Chocolate swiss roll","swiss roll",145.0,2.85,12.78,9.36,0.14,8.92,0.51,20.27],"BFP479":["Lemon curd filling","tablespoon",56.41,0.86,6.6,3.14,0,6.53,0.15,4.1],"BFP480":["Jam filling","tablespoon",30,0,7.5,0,0,6.75,0,0],"BFP482":["Chocolate pastry","pastry",211.93,6.14,28.07,8.82,0.28,19.45,1.25,44.15],"BFP483":["Assorted pastry","pastry",185.36,5.44,25.69,7.16,0.34,15.82,0.76,37.92],"BFP484":["Orange gateau","piece",142.1,3.81,21.56,4.81,0.54,14.63,0.71,33.27],"BFP485":["Black forest gateau","piece",142.76,3.89,20.03,5.62,0.18,14.4,0.71,30.67],"BFP489":["Lemon cake","piece",228.05,3.22,26.29,12.58,0.38,15.76,0.55,19.99],"BFP491":["Dundee cake","piece",239.31,4.69,24.98,13.7,1.09,12.85,0.95,35.06],"BFP492":["Victorian sandwich cake","piece",239.24,3.32,28.69,12.72,0.38,18.07,0.55,23.24],"BFP495":["Chocolate eggless cake","piece",357.25,7.63,49.75,15.1,0.37,39.16,1.09,212.26],"BFP496":["Orange eggless cake","piece",352.66,7.1,52.21,13.71,0.55,37.55,0.51,204.12],"BFP498":["Chocolate glace icing","tablespoon",104.44,0.77,14.95,4.98,0,14.33,0.49,6.4],"BFP499":["Butter icing","tablespoon",81.12,0.03,11.61,4.11,0,11.61,0.02,2.02],"BFP500":["Chocolate butter icing","tablespoon",91.1,0.62,11.97,4.8,0,11.61,0.36,6.18],"BFP502":["Almond biscuit (Badam ke biscuit)","biscuit",75.74,1.16,9.69,3.66,0.28,4.12,0.21,8.18],"BFP505":["Orange biscuit","biscuit",214.64,2.19,37.58,6.66,0.45,25.79,0.47,12.31],"BFP506":["Gingerman biscuit","gingerman",127.03,2.22,19.63,4.52,0.71,7.69,0.56,14.7],"BFP507":["Coffee drops","small",52.3,0.89,5.08,3.21,0.22,2.16,0.17,6.74],"BFP508":["Christmas biscuit","biscuit",84.11,1.17,12.63,3.29,0.45,5.39,0.25,6.02],"BFP509":["Christmas wreath biscuit","biscuit",84.79,1.19,12.75,3.3,0.5,5.47,0.27,6.52],"BFP510":["Christmas bell biscuit","biscuit",84.11,1.18,12.63,3.29,0.48,5.39,0.25,6.65],"BFP511":["Christmas star biscuit","biscuit",145.64,1.31,27.69,3.73,0.55,19.71,0.36,8.45],"BFP512":["Christmas tree biscuit","biscuit",84.69,1.19,12.83,3.29,0.58,5.44,0.26,7.7],"BFP513":["Chocolate cream shells","shell",98.2,1.17,13.62,4.45,0.21,7.98,0.25,6.56],"BFP516":["Jelly biscuit","biscuit",72.45,0.76,9.89,3.46,0.36,5.33,0.21,6.53],"BFP517":["Cherry and walnut cookies","cookies",74.27,0.99,10.43,3.3,0.23,5.34,0.23,8.13],"BFP518":["Cheese straws","straw",36.85,0.95,2.95,2.34,0.12,0.17,0.12,15.5],"BFP519":["Butterfly biscuit","biscuit",41.48,1.21,3.08,2.69,0.12,0.3,0.13,24.6],"BFP521":["Flan pastry","pastry",232.93,3.51,25.0,13.08,0.83,3.25,0.6,11.41],"BFP527":["Fruit puree tart","tart",159.4,1.86,16.92,9.36,0.73,5.45,0.35,10.93],"BFP534":["Cream buns","bun",179.67,3.71,11.79,13.17,0.26,4.96,0.41,37.7],"BFP535":["Savoury puffs","puff",264.0,13.16,14.95,21.09,0.46,6.24,1.65,95.25],"BFP536":["Choux swans","swan",370.29,7.45,25.54,26.71,0.6,10.49,0.87,76.46],"BFP539":["Potato aigrettes","aigrette",219.41,0.97,3.31,22.45,0.19,0.3,0.19,3.81],"BFP541":["Cream horns","horn",469.97,3.94,26.61,38.62,0.69,8.2,0.51,35.61],"BFP542":["Savoury cheese horns","horn",218.16,4.18,15.8,15.3,0.54,2.03,0.46,90.05],"BFP544":["Paneer patties","patty",340.99,7.65,22.96,24.13,1.18,4.07,0.79,130.83],"BFP545":["Vegetable patties","patty",303.07,4.64,24.27,20.53,3.04,1.73,1.0,21.94],"BFP561":["Split bengal gram burfi/fudge (Channa dal burfi)","piece",176.01,2.85,33.46,4.34,1.26,26.57,0.38,10.07],"BFP563":["Chickpea flour cookies (Sweet besan rounds/cookies)","piece",51.75,1.07,9.91,0.86,0.64,7.67,0.54,13.74],"BFP565":["Sesame biscuit (Til ke biscuit)","biscuit",61.66,1.2,7.8,2.81,0.99,4.32,0.83,43.34],"BFP568":["Poshtik namak paras","piece",79.13,0.84,2.52,7.3,0.59,0.11,0.26,7.84],"BFP569":["Soya chikki","piece",318.83,5.41,47.32,11.67,2.67,34.22,3.37,61.14],"BFP570":["Besan bathua chilla/cheela","cheela",112.61,3.46,12.24,5.6,2.35,0.44,0.81,19.51],"BFP571":["Wheat flour and nuts ladoos (Atta nuts ladoos)","ladoo",142.06,3.43,16.06,6.96,2.65,5.78,1.45,46.14],"BFP573":["Gram flour and semolina dhokla (Besan suji dhokla)","piece",196.5,8.41,25.6,7.01,4.53,2.55,1.58,65.86],"BFP574":["Atta dal burfi","piece",115.78,2.58,15.75,4.83,1.58,8.17,0.61,6.61],"BFP575":["Soya roti","roti",142.93,4.62,20.15,4.64,4.38,0.8,1.94,26.89],"BFP576":["Poshtik khichdi/khichri","plate",336.43,10.97,56.35,6.79,7.19,0.94,3.61,109.57],"BFP577":["Namkeen daliya","plate",346.14,9.72,57.85,9.37,10.05,0.96,3.51,42.21],"BFP578":["Sprouts upma","plate",301.49,9.06,42.86,9.95,6.83,1.59,2.63,35.07],"BFP579":["Semolina idli (Suji/Rava idli)","idli",61.14,2.77,9.98,1.03,1.73,1.01,0.69,29.88],"BFP580":["Poshtik chilla/cheela","cheela",115.37,3.51,19.86,2.2,3.55,0.88,1.52,13.15],"BFP604":["Stuffed bittergourd (dry) (Bharwa karela)","bowl",230.9,1.37,2.64,23.75,3.18,0.07,1.36,17.74],"BFP605":["Cauliflower potato canjee","glass",35.58,1.21,5.58,0.83,1.45,0.28,0.59,14.36],"BFP606":["Creamed spinach","small bowl",373.69,19.99,17.13,24.64,5.12,6.13,7.29,471.59],"BFP607":["Mango milkshake with ice cream (Aam milkshake ice cream ke saath)","tall glass",232.39,6.56,31.21,9.51,0.78,30.96,0.51,235.81],"BFP608":["Pineapple milkshake with ice cream (Ananas milkshake ice cream ke saath)","tall glass",232.87,6.56,31.71,9.36,1.41,31.28,0.42,233.85],"BFP609":["Orange milkshake with ice cream (Narangi milkshake ice cream ke saath)","tall glass",230.57,6.63,31.11,9.35,0.55,30.6,0.63,237.31],"OSR001":["Woodapple juice (Bel ka sharbat)","glass",120.07,2.21,22.87,2.46,3.62,20.21,0.44,41.63],"OSR002":["Sattu drink","glass",124.87,3.02,27.54,0.74,2.12,21.14,0.89,8.48],"OSR004":["Apple and honey sorbet (Seb aur shehad ka sharbat)","cup",196.96,0.25,49.92,0.47,1.84,47.38,0.29,14.8],"OSR005":["Thandai","glass",256.45,9.1,23.15,14.92,2.02,20.8,1.53,284.68],"OSR006":["Cucumber sharbat (Kheere ka sharbat)","glass",112.14,1.07,27.27,0.24,3.21,22.45,0.73,26.68],"OSR007":["Apple oats chia seed smoothie","glass",538.28,21.94,82.15,15.56,9.08,36.21,3.11,558.66],"OSR009":["Semolina milk drink (Thari kanji)","cup",116.35,2.59,18.25,3.59,1.9,10.23,0.96,21.77],"OSR010":["Saffron milk (Kesariya doodh)","glass",268.47,8.33,33.22,12.0,0.38,32.85,0.54,291.32],"OSR011":["Black rice kheer (Chak-hao kheer)","bowl",307.22,9.07,47.62,10.19,1.59,26.1,0.96,197.06],"OSR013":["Apple sago payasam (Seb aur sabudana ki kheer)","bowl",451.91,10.36,47.68,25.36,1.26,35.2,1.04,338.03],"OSR014":["Kesari bath","bowl",432.24,4.23,55.46,22.24,2.92,35.63,1.23,13.6],"OSR015":["Putharekulu","roll",170.29,1.96,31.89,4.04,0.94,12.77,0.2,3.27],"OSR017":["Mango vanilla custard","glass",300.06,6.97,37.41,14.32,2.02,29.72,1.18,172.47],"OSR019":["Oats burfi","piece",256.18,5.35,37.64,10.4,2.99,19.84,1.48,77.47],"OSR021":["Amaranth ladoo (Rajgira ladoo)","ladoo",199.28,4.44,22.52,9.96,2.24,8.74,2.84,63.44],"OSR022":["Chhena poda","slice",255.84,10.16,24.98,13.32,1.04,22.76,1.05,219.26],"OSR023":["Sweet couscous dessert","bowl",451.75,8.78,68.37,17.71,5.01,36.59,1.94,71.23],"OSR024":["Sweetened yogurt (Shrikhand)","bowl",326.5,16.07,48.79,8.81,0.24,48.18,0.5,557.54],"OSR025":["Thickened sweetened milk (Rabri)","bowl",226.44,7.74,23.23,11.78,0.43,22.23,0.64,246.43],"OSR026":["Gram flour halwa (Besan halwa)","piece",411.15,8.73,38.29,25.69,2.7,23.52,1.0,115.01],"OSR027":["Prawn sandwich","sandwich",386.79,23.62,27.11,21.14,3.53,2.76,2.53,172.21],"OSR028":["Watercress sandwich","triangle",124.17,2.8,15.17,6.21,1.22,0.98,0.54,53.13],"OSR029":["Fish sandwich","sandwich",391.45,12.31,26.29,27.02,3.2,2.72,1.79,123.23],"OSR030":["Kidney bean sandwich with cottage cheese","triangle",423.42,23.6,45.21,16.4,8.77,8.84,3.92,399.42],"OSR031":["Finger millet biscuit (Ragi biscuit)","biscuit",345.41,3.03,39.69,19.43,4.5,12.73,1.92,155.96],"OSR032":["Buttermilk biscuit","biscuit",414.46,7.4,44.88,22.49,1.52,4.43,0.99,86.3],"OSR033":["Lemon cookies","cookie",617.36,8.81,66.02,36.02,1.23,36.73,1.08,112.74],"OSR034":["Sweet potato biscuit (Shakarkand ke biscuit)","biscuit",447.31,7.75,57.55,20.08,3.42,3.82,1.22,85.03],"OSR035":["Raspberry shortbread cookies","cookie",163.49,1.11,22.7,7.88,0.28,15.14,0.22,5.12],"OSR036":["Pumpkin cookies","cookie",186.63,2.15,38.19,3.36,0.91,27.02,0.45,16.54],"OSR037":["Greenpea cookies","cookie",120.92,4.95,17.5,3.22,4.03,10.96,1.12,36.75],"OSR039":["Cardamom cookies (Elaichi cookies)","cookie",875.47,11.15,118.02,41.8,6.09,85.24,3.09,55.1],"OSR040":["Hazelnut cookies","cookie",423.02,5.36,33.82,29.99,2.1,18.87,1.11,40.67],"OSR041":["Milk cookies","cookie",573.57,13.1,60.46,31.16,1.24,27.54,0.93,314.1],"OSR042":["Cranberry cookies","cookie",506.14,7.28,67.6,23.52,2.09,37.08,1.32,67.17],"OSR043":["Olive biscuit","biscuit",207.31,1.52,26.02,11.23,0.39,15.26,0.65,5.09],"OSR045":["Tutti fruitti biscuit","biscuit",457.39,5.66,57.74,19.46,5.91,17.12,2.13,25.88],"OSR046":["Peach blueberry preserves","half-pints",685.58,2.03,176.88,0.78,4.41,175.2,1.26,34.92],"OSR047":["Pear preserves (Naashpati ka murabba)","half-pints",603.53,1.5,153.0,1.11,18.23,150.16,1.39,39.17],"OSR048":["Starfruit preserves","jar",209.51,0.39,54.63,0.19,1.26,54.38,0.32,8.51],"OSR049":["Gooseberry pickle (Amla ka achaar)","jar",64.86,0.36,1.77,6.43,0.86,0.08,0.24,7.26],"OSR051":["Date pickle (Khajoor ka achaar)","small bowl",251.9,2.32,47.9,5.81,7.19,42.11,2.71,57.34],"OSR052":["Garlic pickle (Lahasun ka achar)","jar",211.44,1.9,4.99,20.39,2.62,1.19,0.93,27.94],"OSR053":["Fermented bamboo shoot pickle (Mesu pickle)","jar",81.52,2.15,2.36,7.62,3.05,0.39,0.94,22.65],"OSR054":["Sweet peach pickle (Aadoo ka achaar)","jar",349.29,1.12,89.38,0.49,3.18,88.06,0.8,28.95],"OSR057":["Green tomato pickle (Haray tamatar ka achaar)","jar",122.91,0.79,1.82,12.51,1.1,0.49,0.49,9.05],"OSR058":["Pickled cabbage","jar",35.51,1.01,6.64,0.35,1.58,5.39,0.48,41.37],"OSR059":["Coconut pickle (Nariyal ka aachar)","jar",144.86,0.85,3.23,14.48,1.78,2.51,0.73,12.54],"OSR060":["Potato pickle (Aloo ka achaar)","bowl",173.17,0.97,3.69,17.1,1.04,0.38,0.53,22.73],"OSR061":["Mango murabba candy","candy",222.94,0.2,58.76,0.04,0.72,56.8,0.25,12.58],"OSR062":["Afghani chicken","plate",287.5,29.72,3.69,17.21,0.58,1.57,1.97,66.67],"OSR064":["Hariyali Fish Tikka","kebab",268.25,25.01,3.94,16.79,1.77,1.49,1.49,62.24],"OSR065":["Chicken manchurian","plate",632.99,42.4,26.96,53.18,1.83,3.98,5.7,117.93],"OSR066":["Handi chicken","plate",384.96,28.57,3.47,28.9,1.56,1.75,2.16,62.25],"OSR067":["Lemon chicken","plate",486.57,57.88,1.58,27.67,0.46,0.46,2.73,49.87],"OSR068":["Lemon butter fish","piece",320.49,32.77,1.51,20.52,0.72,0.46,0.8,37.32],"OSR069":["Baked eggs in tomato sauce","plate",398.25,24.48,18.79,25.99,0.04,10.08,6.52,357.88],"OSR070":["Egg in a pepper","egg",749.5,73.58,1.0,50.49,0.99,0.28,10.25,280.8],"OSR071":["Spinach mushroom scrambled egg (Palak mushroom bhurji)","plate",184.98,15.46,0.68,13.4,0.46,0.12,1.87,163.4],"OSR072":["Corn omelette/omlet","omelette",324.26,22.09,3.05,25.04,0.04,0.79,2.59,186.92],"OSR073":["Cajun chicken","chicken breast",309.78,21.26,3.25,23.43,1.49,1.84,0.88,262.95],"OSR074":["Paaner do pyaza","bowl",296.11,9.78,7.9,25.2,1.94,5.09,1.04,132.68],"OSR077":["Paneer lababdar","bowl",403.24,15.23,12.87,32.36,4.43,7.51,2.14,212.41],"OSR078":["Roasted cauliflower steak","cauliflower steak",84.48,2.2,2.17,7.19,3.79,0.48,1.02,26.28],"OSR079":["Sauteed radishes with green beans","plate",91.11,2.33,5.83,6.38,3.4,1.72,0.98,38.83],"OSR080":["Garlic chutney/Poondu chutney (Lahasun ki chutney)","small bowl",202.83,2.65,16.22,13.93,4.09,10.61,2.59,50.42],"OSR083":["Onion chutney (Pyaaz ki chutney/Vengaya chutney)","cup",75.51,1.56,7.09,4.4,2.41,3.57,0.62,14.95],"OSR085":["Dates chutney (Khajoor ki chutney)","small bowl",273.26,2.82,57.23,2.96,9.0,49.27,3.13,75.76],"OSR087":["Macaroni salad","cup",422.24,8.08,34.83,28.64,0.89,6.0,1.25,57.49],"OSR088":["Cabbage raita (Pattagobhi raita)","bowl",196.95,7.53,12.18,13.37,2.15,9.78,0.44,275.07],"OSR089":["Pomegranate raita (Anaar ka raita)","bowl",104.79,5.84,10.32,4.67,0.87,10.12,0.36,199.51],"OSR090":["Onion raita (Pyaaz ka raita)","bowl",111.99,7.6,12.31,3.8,1.01,11.06,0.48,256.34],"OSR091":["Green chilli raita (Hari mirch ka raita)","bowl",79.07,5.72,7.85,3.0,0.27,7.68,0.22,198.46],"OSR092":["Kale salad","bowl",95.35,2.61,2.69,8.22,0.73,1.77,0.69,58.54],"OSR095":["Chicken and cheese souffle","souffle dish",356.5,17.73,6.78,28.81,0.5,4.82,1.24,120.64],"OSR096":["Tamarind chutney (Chintapandu pachadi/Puli chutney)","ml",3.95,0.03,0.91,0.02,0.06,0.83,0.07,1.46],"OSR097":["Pav bhaji masala","gm",2.62,0.1,0.33,0.12,0.28,0.02,0.15,6.68],"OSR098":["Green chutney","glass jar",19.38,1.32,2.44,0.39,1.42,0.22,1.12,27.51],"OSR099":["Sago khitchdi/khichri (Sabudana khitchdi/khichri)","bowl",507.89,7.38,60.82,27.41,4.95,2.8,2.33,41.06],"OSR100":["Gram flour chilla/cheela (Besan chilla/cheela)","cheela",70.78,4.06,10.95,1.49,2.21,0.97,1.14,14.78],"OSR101":["Vegetable namkeen jave","plate",409.97,10.71,69.32,9.15,10.44,3.81,3.89,37.7],"OSR102":["Khakhra","khakhra",135.1,3.61,20.94,4.03,4.11,0.67,1.62,16.1],"OSR103":["Moong bean dosa (Pesarattu)","pesarattu",75.94,3.27,8.47,3.1,1.6,0.77,0.9,9.68],"OSR104":["Methi thepla","thepla",126.16,3.27,15.07,5.81,2.76,1.09,1.65,26.79],"OSR105":["Rice puttu (Ari puttu)","puttu",344.41,5.29,49.66,13.13,3.18,1.39,1.77,20.85],"OSR106":["Buckwheat pancake (Khura)","pancake",274.93,3.04,28.48,17.16,0.58,0.67,0.72,11.82],"OSR107":["Quinoa khichdi/khichri","bowl",203.71,10.12,28.11,5.06,8.2,2.19,3.56,78.26],"OSR113":["Rice murukku","piece",183.29,1.67,10.27,14.88,0.67,0.05,0.52,7.6],"OSR115":["Semolina dhokla (Suji/Rava dhokla)","plate",195.36,5.45,30.94,5.21,5.13,1.85,2.53,31.25],"OSR118":["Jackfruit fritters (Ponsa mulik/Kathal ka pakora)","mulik/fritter",160.12,0.63,6.43,14.57,0.4,3.08,0.31,6.59],"OSR120":["Wheat cake","piece",210.21,3.2,27.48,9.99,1.85,17.23,0.72,66.09],"OSR121":["Mango cheesecake","slice",265.56,4.16,34.94,12.72,1.99,26.75,0.92,95.97],"OSR122":["Carrot cake (Gajar ka cake)","slice",255.46,5.6,35.97,10.26,2.93,23.94,1.03,156.02],"OSR123":["Semolina cake (Suji/Rava cake)","square",220.74,3.88,18.48,14.86,3.17,11.13,0.8,75.68],"OSR124":["Finger millet cake (Ragi cake)","slice",275.6,3.9,38.39,12.1,2.32,24.42,1.33,116.75],"OSR125":["Honey cake","slice",546.05,5.04,80.27,24.07,0.83,54.73,0.75,83.25],"OSR126":["Almond cardamom cake (Badam elaichi cake)","slice",242.84,4.89,23.53,14.55,1.6,12.31,0.88,55.4],"OSR128":["Ham and Bean soup","bowl",144.82,15.99,6.3,6.26,0.82,2.16,1.32,30.94],"OSR129":["Whey soup","bowl",153.96,7.72,13.98,7.46,1.88,13.11,1.22,368.45],"OSR130":["Bottle gourd soup (Ghiya/Lauki soup)","bowl",68.01,1.34,3.43,5.3,2.83,1.15,0.76,44.69],"OSR132":["Pumpkin soup","bowl",127.51,1.5,6.61,10.19,3.79,4.68,0.6,38.76],"OSR133":["Sweet corn soup","bowl",126.48,3.88,13.98,6.4,1.22,3.51,1.6,14.6],"OSR134":["Paneer soup","bowl",292.25,19.68,14.81,17.11,1.71,12.08,1.85,505.46],"OSR137":["Lemon coriander soup","bowl",52.52,1.1,5.01,3.04,3.29,1.07,1.69,49.85],"OSR138":["Garlic soup","bowl",280.6,3.43,10.06,25.37,2.39,3.44,1.05,87.19],"OSR139":["Dal makhani","bowl",261.63,11.71,28.13,10.82,8.03,2.82,4.33,72.87],"OSR141":["Dalma","bowl",313.7,12.95,39.68,12.09,5.7,8.17,5.53,143.18],"OSR142":["Split bengal gram dal (Channa dal)","bowl",291.2,12.13,29.2,13.5,10.86,2.85,5.61,64.24],"OSR143":["Horsegram dal (Kulthi dal)","bowl",200.79,10.5,29.61,4.09,5.49,2.61,4.7,137.91],"OSR144":["Panchmel dal","bowl",334.6,13.91,32.22,16.11,9.62,2.25,4.27,69.36],"OSR145":["Dal dhokli","bowl",231.41,9.96,28.77,8.32,6.27,3.78,2.67,48.95],"OSR151":["Jowar dosa","dosa",97.25,2.81,13.39,3.4,1.84,0.2,0.67,6.43],"OSR152":["Bread roll","bread roll",526.92,3.45,19.5,48.7,1.75,1.14,0.86,54.25],"OSR153":["Soya seekh kebab","kabab",65.75,3.08,5.72,3.36,1.28,0.29,0.72,8.96],"OSR155":["Maa chaane ki dal","bowl",279.44,16.05,34.95,7.71,10.91,0.85,4.84,55.66],"OSR156":["Garlic chickpea soup (Lahasun aur chane ka shoraba)","soup bowl",284.89,14.15,44.29,6.41,9.04,8.44,3.04,44.32]};
+const foodKey=s=>keyOf(s).replace(/[^a-z0-9]/g,'');
+const lookup=new Map();
+for(const [code,f] of Object.entries(foods)){
+ const variants=[f[0],f[0].split(' (')[0],...Array.from(f[0].matchAll(/\(([^()]*)\)/g),m=>m[1])];
+ for(const n of variants)if(!/^(toasted|plain|fried|curry|dry|sweet|raw|boiled|stuffed|roasted|steamed|green|masala|soup|mixed|salad|vegetable)$/i.test(n)&&foodKey(n).length>=3&&!lookup.has(foodKey(n)))lookup.set(foodKey(n),code)
+}
+const aliases={
+ ASC096:'roti|chapati|phulka|chapatti',ASC097:'paratha|plain paratha|parantha',ASC098:'aloo paratha|aloo parantha',ASC099:'mooli paratha',ASC100:'gobhi paratha|gobi paratha',ASC105:'paneer paratha',ASC113:'rice|plain rice|chawal|steamed rice',ASC114:'pulao',ASC115:'veg pulao|vegetable pulao',ASC144:'idli',ASC151:'moong dal',ASC165:'rajma|rajmah|rajma curry|rajma masala',ASC162:'chole|chhole|chana masala|chana curry|chholay',ASC171:'aloo gobi|aloo gobhi',ASC191:'matar paneer|mutter paneer',ASC215:'palak paneer',ASC222:'paneer butter masala|butter paneer',ASC226:'kadai paneer|kadhai paneer',BFP039:'upma|suji upma',BFP044:'poha',BFP144:'khichdi|khichri',BFP148:'dosa|plain dosa',BFP269:'bhindi|bhindi sabzi',OSR100:'besan cheela|besan chilla',OSR139:'dal makhni|dal makhani',OSR142:'chana dal'
+};
+for(const [code,s] of Object.entries(aliases))if(foods[code])for(const n of s.split('|'))lookup.set(foodKey(n),code);
+function matchFood(name){
+ const n=foodKey(name);
+ if(['rajmarice','rajmachawal','rajmahrice'].includes(n))return ['ASC165','ASC113'];
+ if(['cholerice','cholechawal'].includes(n))return ['ASC162','ASC113'];
+ if(lookup.has(n))return [lookup.get(n)];
+ const parts=name.split(/\s*\+\s*/);return parts.length>1&&parts.every(x=>lookup.has(foodKey(x)))?parts.map(x=>lookup.get(foodKey(x))):null
+}
+const measures=['Calories','Protein','Carbs','Fat','Fibre','Free sugar','Iron','Calcium'],units=['kcal','g','g','g','g','g','mg','mg'];
+function metrics(r){
+ if(r.free)return null;
+ const ids=matchFood(r.refFood||r.name);if(!ids||ids.some(id=>!foods[id]))return null;
+ const qty=Number(r.qty)||1;
+ return {values:measures.map((_,i)=>ids.reduce((sum,id)=>sum+foods[id][i+2]*qty,0)),label:ids.map(id=>foods[id][0]+' · '+qty+' '+foods[id][1]).join(' + ')}
+}
+const rounded=(v,i)=>i===0?Math.round(v):Number(v.toFixed(1));
+function perServing(r){const m=metrics(r);return m?m.label+' · ≈ '+rounded(m.values[0],0)+' kcal · '+rounded(m.values[1],1)+' g protein':'No nutrition match yet'}
+function showEstimate(){$('estimate').textContent=perServing({name:$('dishName').value,refFood:$('refFood').value,qty:$('qty').value})}
+for(const id of ['dishName','refFood','qty'])$(id).oninput=showEstimate;
+$('reference').innerHTML=Object.values(foods).map(f=>'<option value="'+esc(f[0])+'"></option>').join('');
+$('dishName').setAttribute('list','reference');
+function totals(rows){
+ const values=measures.map(()=>0),unknown=[];
+ for(const r of rows){const m=metrics(r);if(!m){unknown.push(r.name);continue}m.values.forEach((x,i)=>values[i]+=x)}
+ return {values,unknown,count:rows.length-unknown.length}
+}
+function stats(box,rows){
+ const t=totals(rows);
+ if(t.unknown.length)block(box,'need',(t.count?'Partial total. ':'')+'No estimate for '+esc(t.unknown.join(', ')));
+ if(!t.count)return;
+ block(box,'statgrid',t.values.map((x,i)=>'<div><strong>'+rounded(x,i)+'</strong><small>'+measures[i]+'<br>'+units[i]+'</small></div>').join(''));
+ const info=document.createElement('details');box.append(info);
+ info.innerHTML='<summary>By meal &amp; serving</summary><table><tr><th>Meal</th><th>kcal</th><th>Protein (g)</th><th>Carbs (g)</th><th>Fat (g)</th></tr>'+mealGroups({rows}).map(c=>{
+  const m=totals(rows.filter(x=>x.meal===c));return '<tr><td>'+esc(c)+'</td>'+m.values.slice(0,4).map((v,i)=>'<td>'+(m.count?rounded(v,i):'—')+'</td>').join('')+'</tr>'
+ }).join('')+'</table>'+rows.map(r=>'<p class="muted">'+esc(r.name)+' · '+esc(perServing(r))+'</p>').join('')
+}
+function entryEditor(box,date,rows,existing){
+ const form=document.createElement('details');box.append(form);
+ form.innerHTML='<summary>'+(existing?'Edit food record':'Record what we ate')+'</summary><p class="muted">Shared record for one representative plate. Remove anything you didn’t eat. Add any outside dishes here.</p>';
+ const list=block(form,'');const entries=[];
+ function add(r){
+  const line=block(list,'entry'),meal=document.createElement('select'),name=document.createElement('input'),qty=document.createElement('input'),ref=document.createElement('input');
+  meal.innerHTML=categories.map(c=>'<option>'+c+'</option>').join('');meal.value=r.meal||'Lunch';name.value=r.name||'';name.placeholder='Dish eaten';name.setAttribute('list','reference');
+  qty.type='number';qty.step='0.1';qty.min='0.1';qty.max='20';qty.value=r.qty||1;qty.className='amount';qty.setAttribute('aria-label','Servings');
+  ref.value=r.refFood||'';ref.placeholder='Optional reference recipe';ref.setAttribute('list','reference');
+  line.append(meal,name,ref,'Servings',qty);
+  const e={line,meal,name,qty,ref};entries.push(e);
+  btn(line,'Remove',()=>{entries.splice(entries.indexOf(e),1);line.remove()},'secondary');
+  const hint=block(line,'muted');
+  const preview=()=>hint.textContent=perServing({name:name.value,qty:qty.value,refFood:ref.value});
+  name.oninput=()=>{ref.value='';preview()};ref.oninput=qty.oninput=preview;preview()
+ }
+ rows.forEach(add);if(!rows.length)add({});
+ btn(form,'+ Add dish',()=>add({}),'secondary');
+ const id='food-'+date,rev=version(id);
+ btn(form,'Save food record',async()=>{
+  const items=entries.map(e=>({name:e.name.value.trim(),meal:e.meal.value,qty:Number(e.qty.value),refFood:e.ref.value.trim()}));
+  if(!items.length||items.some(x=>!x.name||!(x.qty>=0.1&&x.qty<=20)||x.refFood&&!matchFood(x.refFood)))throw Error('Check each dish name, serving count and optional recipe match.');
+  await save(id,rev,{rows:items,logged:true,cheat:!!get(date).outside})
+ });
+ if(existing)btn(form,'Clear food record',()=>{if(confirm('Remove the food record only? Your menu stays saved.'))return save(id,rev,null)},'danger')
+}
+function historyKey(){return Object.entries(plans).filter(([id,x])=>x.logged||x.outside||x.state==='Prepared'||x.checks).map(([k,x])=>k+x.rev).join('|')}
+function insights(root,end){
+ const recent=Array.from({length:30},(_,i)=>plusDays(end,-i)),days=recent.map(d=>({date:d,record:plans['food-'+d],outside:plans[d]?.outside}));
+ const box=document.createElement('details');root.append(box);box.innerHTML='<summary>Food history · last 30 days</summary><p class="muted">Through '+esc(end)+' · only fully matched food records enter averages. A record may cover only part of a day.</p>';
+ const all=days.filter(x=>x.record).map(x=>({...x,...totals(x.record.rows)}));
+ if(!all.length){block(box,'muted',days.filter(x=>x.outside).length+' cheat days. Save a food record to start tracking nutrients.');return}
+ const ranges=[7,15,30];
+ block(box,'','<table><tr><th>Period</th><th>Days used</th><th>Avg kcal</th><th>Protein g</th></tr>'+ranges.map(n=>{
+  const group=all.filter(x=>!x.unknown.length&&x.date>=recent[n-1]);
+  const avg=i=>group.length?rounded(group.reduce((sum,x)=>sum+x.values[i],0)/group.length,i):'—';
+  return '<tr><td>'+n+' days</td><td>'+group.length+'</td><td>'+avg(0)+'</td><td>'+avg(1)+'</td></tr>'
+ }).join('')+'</table>');
+ const freq=new Map(),protein=new Map();let veg=0,fruit=0;
+ for(const x of all)for(const r of x.record.rows){
+  const k=keyOf(r.name),m=metrics(r);freq.set(k,(freq.get(k)||0)+1);
+  if(m)protein.set(k,Math.max(protein.get(k)||0,m.values[1]));
+  if(/vegetable|\bveg\b|palak|bhindi|gobi|gobhi|carrot|spinach|cabbage|cauliflower|matar|lauki|okra|broccoli|beans|peas/i.test(r.name))veg++;
+  if(/\b(fruit|apple|mango|banana|orange|grapes|papaya|guava|watermelon)\b/i.test(r.name))fruit++
+ }
+ const leaders=(map,suffix)=>[...map].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>esc(k)+' ('+rounded(v,1)+suffix+')').join(', ')||'—';
+ block(box,'muted','<p>'+freq.size+' different dishes · '+days.filter(x=>x.outside||x.record?.cheat).length+' cheat days</p><p>Most frequent · '+leaders(freq,'×')+'</p><p>Highest protein per logged portion · '+leaders(protein,' g')+'</p><p>Vegetable mentions · '+veg+' &nbsp; Fruit mentions · '+fruit+'<br>Based on dish names only, not servings.</p>');
+ for(const x of all)btn(box,x.date+' · '+(x.count?rounded(x.values[0],0)+' kcal':'No match')+(x.unknown.length?' · partial':''),()=>selectDay(x.date),'secondary')
+}
+function nutrition(root,date,p){
+ const existing=plans['food-'+date],planned=p.outside?[]:p.rows.filter(r=>!r.free);
+ const rows=existing?.rows||planned;
+ const box=block(root,'card','<h2>Daily nutrition</h2><span class="pill">'+(existing?'Recorded food':p.outside?'Cheat Day':date<day()?'Previous plan · unconfirmed':'Planned food')+'</span>');
+ if(!existing&&p.rows.some(r=>r.free))block(box,'need','Kitchen’s choice is excluded until a dish is entered.');
+ if(!rows.length)block(box,'muted','<p>Nutrition not recorded.</p>');else stats(box,rows);
+ block(box,'muted','<p>Estimates for one person, using standard recipe portions. Actual recipes and servings vary.</p>');
+ if(date<=day()){
+  entryEditor(box,date,rows,!!existing);
+  if(existing&&planned.length){
+   const cmp=document.createElement('details');box.append(cmp);cmp.innerHTML='<summary>Compare with planned dishes</summary>';stats(cmp,planned)
+  }
+ }
+ insights(box,date>day()?day():date);
+ block(box,'muted','<a href="https://www.anuvaad.org.in/indian-nutrient-databank/" target="_blank" rel="noopener">Indian Nutrient Databank</a> · Vijayakumar et al., 2024. Sugar values refer to free sugar.')
+}
+
+
 function renderDishes(){
  drawChoices();
  const root=$('dishList');root.replaceChildren();
@@ -215,18 +370,19 @@ function renderDishes(){
 
   if(!keyOf(d.name).includes(keyOf($('search').value)))continue;
   const el=block(root,'item','<strong>'+esc(d.name)+'</strong><ul>'+names(d.ingredients).map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>');
-  btn(el,'Edit',()=>{editing=d.id;$('dishName').value=d.name;$('ingredientRows').replaceChildren();names(d.ingredients).forEach(n=>addIngredientRow(n));$('cancelEdit').hidden=false;$('addDish').textContent='Update dish';$('dishName').focus()},'secondary');
+  block(el,'muted',esc(perServing(d)));
+  btn(el,'Edit',()=>{editing=d.id;$('dishName').value=d.name;$('refFood').value=d.refFood||'';$('qty').value=d.qty||1;showEstimate();$('ingredientRows').replaceChildren();names(d.ingredients).forEach(n=>addIngredientRow(n));$('cancelEdit').hidden=false;$('addDish').textContent='Update dish';$('dishName').focus()},'secondary');
   if(device.role==='planner')btn(el,'Request today',e=>{
    e.currentTarget.hidden=true;
    const picker=block(el,'','<strong>Send for which meal today?</strong>');
    for(const meal of categories.slice(0,4))btn(picker,meal,async()=>{
     if(!ready)throw Error('Still loading menus. Try again shortly.');
     if(dirty&&!confirm('Discard the unsaved Menu draft?'))return;
-    const date=day(),p=get(date);
+    const date=day(),p=get(date);if(p.outside){selectDay(date);return}
     if(p.rows.some(r=>r.meal===meal&&r.dishId===d.id))throw Error('Already planned for '+meal);
-    if(p.state!=='Check ingredients'&&!confirm('Send the updated menu for fresh verification? This resets today’s checks and shopping decisions.'))return;
-    const rows=[...p.rows,recipe(d,meal)];
-    await save(date,version(date),{rows,state:'Check ingredients',event:meal+' · '+d.name,recipient:'kitchen'});
+
+    const rows=[...p.rows.filter(r=>r.meal!==meal||!r.free),recipe(d,meal)];
+    await save(date,version(date),menuData(p,rows,meal+' · '+d.name));
     dirty=false;selectDay(date);renderDishes()
    });
    btn(picker,'Cancel',()=>renderDishes(),'secondary')
@@ -237,29 +393,58 @@ function renderDishes(){
  if(!root.children.length)root.textContent='No matching dishes yet.'
 }
 $('search').oninput=renderDishes;
-function resetDish(){editing=null;$('dishName').value='';$('ingredientRows').replaceChildren();addIngredientRow();$('cancelEdit').hidden=true;$('addDish').textContent='Save dish'}
+function resetDish(){$("refFood").value="";$("qty").value=1;$("estimate").textContent="";editing=null;$('dishName').value='';$('ingredientRows').replaceChildren();addIngredientRow();$('cancelEdit').hidden=true;$('addDish').textContent='Save dish'}
 $('cancelEdit').onclick=resetDish;
 $('addDish').onclick=guard(async()=>{
  const name=$('dishName').value.trim(),ingredients=unique(names(readIngredientRows())).map(name=>({name}));
  if(!name||!ingredients.length)throw Error('Enter a dish name and at least one ingredient.');
- if(editing)await col('dishes').doc(editing).update({name,ingredients});
- else await col('dishes').add({name,ingredients,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+ const qty=Number($('qty').value),refFood=$('refFood').value.trim();
+ if(!(qty>=0.1&&qty<=20))throw Error('Choose a serving amount between 0.1 and 20.');
+ if(refFood&&!matchFood(refFood))throw Error('Select a recipe from the suggestions or leave the nutrition match blank.');
+ if(editing)await col('dishes').doc(editing).update({name,ingredients,qty,refFood});
+ else await col('dishes').add({name,ingredients,qty,refFood,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
  resetDish();$('search').value='';renderDishes()
 });
 const repeating=()=>$('mode').value==='cycle15';
 const target=()=>repeating()?slot($('when').value):$('when').value;
 function version(id){return plans[id]?.rev||''}
 function openPlan(d){if(dirty&&!confirm('Discard the unsaved menu draft?'))throw Error('Your draft is still in Menu.');$('mode').value='date';$('when').value=d;loadDraft();show('plan')}
+async function changeOutside(date,expected,undo){
+ if(device.role!=='planner')throw Error('Use the Planner account.');
+ const label=new Date(date+'T12:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+ if(!confirm((undo?'Restore the previous menu for ':'Order from outside for all meals on ')+label+'? Your 15-day schedule stays the same.'+(dirty?' Unsaved menu edits will be discarded.':'')))return;
+ const ref=planDoc(date);
+ await db.runTransaction(async tx=>{
+  const old=(await tx.get(ref)).data();
+  if((old?.rev||'')!==expected||!!old?.outside!==undo)throw Error('This date changed. Reopen the date and try again.');
+  const stamp={rev:crypto.randomUUID(),changed:Date.now(),recipient:'kitchen'};
+  if(undo){
+   if(old.saved)tx.set(ref,{...old.saved,...stamp,event:'Menu restored'});
+   else tx.delete(ref)
+  }else tx.set(ref,{...stamp,outside:true,saved:old||null,state:'Order from outside',event:'Cheat Day',rows:[{meal:'Other',name:'Cheat Day · Order from outside',ingredients:[]}]})
+ });
+ dirty=false;selectDay(date)
+}
+function outsideControl(root,date,p){
+ if(p.outside)block(root,'outside','<strong>Cheat Day · Order from outside</strong>No cooking or ingredient checks for this date.');
+ if(device.role==='planner'){
+  const rev=version(date);
+  btn(root,p.outside?'Undo Cheat Day':'Cheat Day · Order from outside',()=>changeOutside(date,rev,!!p.outside),'cheat')
+ }
+}
 function loadDraft(){
  if(!$('when').value)$('when').value=day();
  const date=$('when').value;
+ const action=$('outsideAction');action.replaceChildren();
+ $('homeMeals').hidden=!repeating()&&!!plans[date]?.outside;
+ if(!repeating())outsideControl(action,date,get(date));
  const legacy=menus.some(m=>m.date===date);
  const overridden=!!plans[date]||legacy;
  const nextDate=plusDays(date,15);
  $('recurs').textContent=repeating()?'Every 15 days from this date. Next repeat: '+new Date(nextDate+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+'.'+(overridden?' Your separate menu for this date stays in place.':''):'';
  const id=target();base=version(id);dirty=false;
- draft=[...(repeating()?(regularFor(date,plans)?.rows||get(date).rows):get(id).rows)];
- $('hint').textContent=repeating()?'Saved dates keep their own menu. Pick another date to plan the next day in the cycle.':'Tick dishes under each meal, then save once. This resets verification for this date only.';
+ draft=[...(repeating()?(regularFor(date,plans)?.rows||(plans[date]?.outside?[]:get(date).rows)):get(id).rows)];
+ $('hint').textContent=repeating()?'Saved dates keep their own menu. Pick another date to plan the next day in the cycle.':'Tick dishes under each meal, then save once. Checks for unchanged meals stay saved.';
  $('restore').hidden=repeating()||!plans[id]||legacy||!regularFor(date,plans)?.rows?.length;$('send').textContent=repeating()?'Save 15-day menu':'Save & send for checking';drawDraft()
 }
 for(const id of ['mode','when'])$(id).onchange=loadDraft;
@@ -268,14 +453,14 @@ function drawDraft(){
  draft.forEach((r,i)=>{const el=block(root,'item','<strong>'+esc(r.meal)+' · '+esc(r.name)+'</strong>');btn(el,'Remove',()=>{draft.splice(i,1);dirty=true;drawDraft()},'secondary')});
  if(!draft.length)root.textContent='Select a meal and tick one or more dishes.';drawChoices()
 }
-function recipe(d,meal){return {meal,name:d.name,dishId:d.id,ingredients:names(d.ingredients)}}
+function recipe(d,meal){return {meal,name:d.name,dishId:d.id,ingredients:names(d.ingredients),qty:d.qty||1,refFood:d.refFood||""}}
 function drawChoices(){
  const root=$('choices'),meal=$('meal').value;root.replaceChildren();
  if(!dishes.length)root.textContent='Save a dish in Dishes first.';
  for(const d of dishes){
   const match=r=>r.meal===meal&&r.dishId===d.id;
   check(root,d.name,draft.some(match),yes=>{
-   if(yes)draft.push(recipe(d,meal));else draft=draft.filter(r=>!match(r));
+   if(yes){draft=draft.filter(r=>r.meal!==meal||!r.free);draft.push(recipe(d,meal))}else draft=draft.filter(r=>!match(r));
    dirty=true;drawDraft()
   })
  }
@@ -298,78 +483,138 @@ async function save(id,expected,data){
 }
 $('send').onclick=guard(async()=>{
  const id=target();
+ if(!repeating()&&plans[id]?.outside)throw Error('Undo Cheat Day first.');
  if(!draft.length)throw Error('Tick a dish before sending.');
- if(!repeating()&&get(id).state!=='Check ingredients'&&!confirm('Replace this menu and reset its checks and shopping decisions?'))return;
+
  if(repeating()&&plans[id]?.start>$('when').value&&!confirm('This will replace the later schedule for the same 15-day slot. Continue?'))return;
- await save(id,base,{...(repeating()?{start:$('when').value}:{}),rows:draft,state:'Check ingredients',event:'Menu changed',recipient:'kitchen'});
+ await save(id,base,repeating()?{start:$('when').value,rows:draft,state:'Check ingredients'}:menuData(get(id),draft,'Menu changed'));
  dirty=false;if(repeating()){loadDraft();alert('15-day menu saved.')}else selectDay(id)
 });
 $('restore').onclick=guard(async()=>{const id=target();if(confirm('Restore the repeating menu for this date? This removes its one-day changes and verification.')){await save(id,base,null);dirty=false;selectDay(id)}});
-function renderDay(){
- if(!$('calendar').classList.contains('hidden'))renderCalendar();
- const date=$('date').value,p=get(date),root=$('overview'),v=version(date);
- root.replaceChildren();
- const top=block(root,'card','<h2>'+weekdays[Number(week(date).slice(-1))]+' · '+esc(p.source)+'</h2>');
- if(p.rows.length&&p.event)block(top,'muted',esc(p.event));
- if(!p.rows.length)block(top,'muted','No dishes planned for this date.');
- for(const c of categories){
-  const rows=p.rows.filter(r=>r.meal===c);if(!rows.length)continue;
-  block(top,'item','<strong>'+esc(c)+'</strong>'+rows.map(r=>'<p>'+esc(r.name)+'<br><span class="muted">'+esc(names(r.ingredients).join(', '))+'</span></p>').join(''))
+function ingredientsOf(rows){return unique(rows.flatMap(r=>names(r.ingredients)))}
+function checksFor(p,rows=p.rows){
+ const previous=p.checks||ingredientsOf(p.rows).map(name=>({name,status:p.bought?.includes(name)?'bought':p.missing?.includes(name)?(p.state==='Decision needed'?'missing':'planner'):p.state==='Check ingredients'?'unknown':'home'}));
+ return ingredientsOf(rows).map(name=>previous.find(x=>keyOf(x.name)===keyOf(name))||{name,status:'unknown'})
+}
+function pack(rows,checks,stage,event,recipient){
+ const state=checks.some(x=>x.status==='unknown')?'Check ingredients':checks.some(x=>x.status==='missing')?'Decision needed':checks.some(x=>['planner','kitchen'].includes(x.status))?'Shopping pending':rows.some(r=>r.free)?'Kitchen choice':stage||'Ready to prepare';
+ return {rows,checks,state,event,recipient,stage:stage||''}
+}
+function menuData(p,rows,event){
+ const unchanged=categories.flatMap(c=>{
+  const group=x=>x.filter(r=>r.meal===c);
+  return JSON.stringify(group(p.rows))===JSON.stringify(group(rows))?ingredientsOf(group(rows)).map(keyOf):[]
+ });
+ return pack(rows,checksFor(p,rows).map(x=>unchanged.includes(keyOf(x.name))?x:{name:x.name,status:'unknown'}),'',event,'kitchen')
+}
+function delegate(p,meal){
+ const rows=p.rows.filter(r=>r.meal!==meal);
+ rows.push({meal,name:'Kitchen’s choice',ingredients:[],free:true});
+ return pack(rows,checksFor(p,rows),'',meal+' · Choose what you like','kitchen')
+}
+function mealGroups(p){return categories.filter(c=>p.rows.some(r=>r.meal===c))}
+function dashboard(date,p,root){
+ const kitchen=device.role==='kitchen',planner=device.role==='planner',v=version(date);
+ if(!kitchen&&!planner)return;
+ const checks=checksFor(p),pending=checks.filter(x=>x.status==='missing'),unknown=checks.filter(x=>x.status==='unknown');
+ const submit=data=>save(date,v,data);
+ const update=(items,event,to,stage='')=>submit(pack(p.rows,items,stage,event,to));
+ const card=block(root,'card'+(planner&&pending.length?' todo':''),'<h2>'+esc(p.state==='Check ingredients'&&planner?'Waiting for kitchen verification':p.state)+'</h2>');
+ if(p.event)block(card,'muted',esc(p.event));
+ if(planner&&pending.length){
+  block(card,'need','<h3>Your decision needed</h3>'+esc(pending.map(x=>x.name).join(', ')));
+  btn(card,"I’ll bring these by evening",()=>update(checks.map(x=>x.status==='missing'?{...x,status:'planner'}:x),'Planner will bring missing items by evening','kitchen'));
+  for(const c of mealGroups(p)){
+   const needed=ingredientsOf(p.rows.filter(r=>r.meal===c)).map(keyOf);
+   if(!pending.some(x=>needed.includes(keyOf(x.name))))continue;
+   const choice=block(card,'item','<strong>'+esc(c)+'</strong>');
+   btn(choice,'Make anything of your choice',()=>{if(confirm('Let the kitchen choose '+c+' for this date only?'))return submit(delegate(p,c))},'secondary');
+   btn(choice,'I’ll select another dish',()=>{
+    openPlan(date);$('meal').value=c;draft=draft.filter(r=>r.meal!==c);dirty=true;drawDraft();
+    $('hint').textContent='Select the replacement for '+c+' and save. Other meals stay unchanged.'
+   },'secondary')
+  }
  }
- if(device.role==='planner')btn(top,p.rows.length?'Change dish':'Plan meals',()=>openPlan(date),'secondary');
- if(!p.rows.length||!device.role)return;
- if(p.state==='Check ingredients'&&device.role==='planner'){
-  block(root,'card','<h3>Waiting for kitchen verification</h3><p>Your wife can check this menu on her Kitchen screen.</p>');return
+ if(kitchen&&pending.length){
+  block(card,'need','Waiting for a decision');
+  for(const item of pending){
+   const line=block(card,'buyline',esc(item.name));
+   btn(line,'I’ll Buy',()=>update(checks.map(x=>x===item?{...x,status:'kitchen'}:x),'Kitchen will buy · '+item.name,'planner'),'secondary')
+  }
  }
- const el=block(root,'card','<span class="pill">'+esc(p.state)+'</span>');
- const update=(state,missing,bought,event,recipient)=>save(date,v,{rows:p.rows,state,missing,bought,event,recipient});
- if(p.state==='Check ingredients'){
-  block(el,'','<h3>Check the kitchen</h3>');
-  const all=btn(el,'All Available',()=>{groups.forEach(g=>g[0].checked=true)},'secondary');
-  const groups=p.ingredients.map((n,i)=>{
-   const line=block(el,'verify','<strong>'+esc(n)+'</strong>');
-   return ['Available','Not Available'].map(title=>{
+ const home=checks.filter(x=>x.status==='home');
+ if(home.length)block(card,'muted','<p>Available · '+esc(home.map(x=>x.name).join(', '))+'</p>');
+ for(const item of checks.filter(x=>['kitchen','planner','bought'].includes(x.status))){
+  const mine=item.status===device.role;
+  const label=item.status==='bought'?'✓ Purchased':item.status==='kitchen'?(mine?'I’ll buy':'Kitchen will buy'):(mine?'I’ll bring by evening':'Planner will bring by evening');
+  const line=block(card,'buyline','<div><strong>'+esc(item.name)+'</strong><br><span class="muted">'+label+'</span></div>');
+  if(mine)btn(line,'Purchased',()=>update(checks.map(x=>x===item?{...x,status:'bought',owner:device.role}:x),'Purchased · '+item.name,kitchen?'planner':'kitchen'),'secondary')
+ }
+ if(kitchen&&unknown.length){
+  block(card,'','<h3>Check ingredients</h3>');
+  const all=btn(card,'All Available',()=>groups.forEach(g=>g[0].checked=true),'secondary');
+  const groups=unknown.map((x,i)=>{
+   const line=block(card,'verify','<strong>'+esc(x.name)+'</strong>');
+   return ['Available','I’ll Buy','Missing'].map(title=>{
     const label=document.createElement('label'),input=document.createElement('input');input.type='radio';input.name='verify'+i;label.append(input,title);line.append(label);return input
    })
   });
-  btn(el,'Submit verification',async()=>{
-   if(!groups.length||groups.some(g=>!g.some(x=>x.checked)))throw Error('Check every ingredient first.');
-   const missing=p.ingredients.filter((n,i)=>groups[i][1].checked);
-   await update(missing.length?'Decision needed':'Ready to prepare',missing,[],missing.length?'Missing: '+missing.join(', '):'All available','planner')
-  });
- }else{
-  if(p.missing.length)block(el,'','<h3>'+(p.state==='Decision needed'?'Missing ingredients':'Shopping')+'</h3>'+p.missing.map(n=>'<p>'+(p.bought.includes(n)?'✓ ':'• ')+esc(n)+'</p>').join(''));
-  if(p.state==='Decision needed'&&device.role==='kitchen')block(el,'muted','Waiting for the planner to buy items or change the dish.');if(p.state==='Decision needed'&&device.role==='planner'){
-   btn(el,"I'll buy missing items",()=>update('Shopping pending',p.missing,[],'Shopping approved','kitchen'));
-   btn(el,'Change dish',()=>openPlan(date),'secondary')
-  }
-  if(p.state==='Shopping pending')btn(el,'Open shopping',()=>show('shopping'));
-  if(device.role==='kitchen'&&(p.state==='Ready to prepare'||p.state==='Cooking started')){
-   const state=p.state==='Ready to prepare'?'Cooking started':'Prepared';
-   btn(el,state,()=>update(state,p.missing,p.bought,state,'planner'))
-  }
-  if(device.role==='kitchen'&&p.state!=='Prepared')btn(el,'Check again',()=>{if(confirm('Reset checks and shopping for this date?'))return update('Check ingredients',[],[],'Please check again','kitchen')},'secondary')
+  btn(card,'Submit verification',async()=>{
+   if(groups.some(g=>!g.some(x=>x.checked)))throw Error('Choose one option for every ingredient.');
+   const items=checks.map(x=>x.status==='unknown'?{...x,status:['home','kitchen','missing'][groups[unknown.indexOf(x)].findIndex(b=>b.checked)]}:x);
+   const missing=items.filter(x=>x.status==='missing').map(x=>x.name);
+   await update(items,missing.length?'Missing · '+missing.join(', '):items.some(x=>x.status==='kitchen')?'Kitchen will arrange pending items':'Ingredients checked','planner')
+  })
  }
+ for(const r of p.rows.filter(r=>r.free)){
+  const box=block(card,'item','<strong>'+esc(r.meal)+' · Kitchen’s choice</strong>');
+  if(kitchen){
+   const entry=document.createElement('input');entry.placeholder='What did you prepare?';entry.setAttribute('list','reference');box.append(entry);
+   btn(box,'Save dish prepared',()=>{
+    const name=entry.value.trim();if(!name)throw Error('Enter a dish name.');
+    const dish=dishes.find(d=>keyOf(d.name)===keyOf(name));
+    const rows=p.rows.map(x=>x===r?{meal:r.meal,name,ingredients:[],preparedChoice:true,refFood:dish?.refFood||'',qty:dish?.qty||1}:x);
+    return submit(pack(rows,checks,rows.every(x=>x.preparedChoice)?'Prepared':'',r.meal+' · '+name,'planner'))
+   })
+  }
+ }
+ if(kitchen&&['Ready to prepare','Cooking started'].includes(p.state)){
+  const stage=p.state==='Ready to prepare'?'Cooking started':'Prepared';
+  btn(card,stage,()=>update(checks,stage,'planner',stage))
+ }
+ if(kitchen&&checks.length&&!unknown.length&&p.state!=='Prepared')btn(card,'Check again',()=>{
+  if(confirm('Restart verification for this date and reset its purchase assignments?'))return update(checks.map(x=>({name:x.name,status:'unknown'})),'Checking again','planner')
+ },'secondary')
 }
+function renderDay(){
+ highlightDay();
+ if(!$('calendar').classList.contains('hidden'))renderCalendar();
+ const date=$('date').value,p=get(date),root=$('overview');
+ root.replaceChildren();
+ const others=Object.entries(plans).filter(([id,x])=>/^\d{4}-/.test(id)&&id>=day()&&id!==date&&!x.outside&&x.rows?.length&&
+  (checksFor(x).some(t=>t.status===device.role||(device.role==='planner'&&t.status==='missing')||(device.role==='kitchen'&&t.status==='unknown'))||device.role==='kitchen'&&x.rows.some(r=>r.free))).sort();
+ if(others.length){
+  const todo=block(root,'card todo','<strong>Other dates needing attention</strong>');
+  for(const [id,x] of others)btn(todo,id+' · '+x.state,()=>selectDay(id),'secondary')
+ }
+ if(!p.outside&&p.rows.length&&date>=day())dashboard(date,p,root);
+ if(date<day())nutrition(root,date,p);
+ const top=block(root,'card','<h2>'+weekdays[Number(week(date).slice(-1))]+' · '+esc(p.source)+'</h2>');
+ if(!p.outside){
+  if(!p.rows.length)block(top,'muted','No dishes planned for this date.');
+  for(const c of mealGroups(p)){
+   const rows=p.rows.filter(r=>r.meal===c);
+   block(top,'item','<strong>'+esc(c)+'</strong>'+rows.map(r=>'<p>'+esc(r.name)+'<br><span class="muted">'+esc(names(r.ingredients).join(', '))+'</span></p>').join(''))
+  }
+  if(device.role==='planner')btn(top,p.rows.length?'Change dish':'Plan meals',()=>openPlan(date),'secondary')
+ }
+ if(date>=day()||p.outside)outsideControl(top,date,p);
+ if(date>=day())nutrition(root,date,p)
+}
+
 function check(root,label,value,fn){
  const l=document.createElement('label'),b=document.createElement('input');l.className='check';b.type='checkbox';b.checked=value;
  b.onchange=guard(async()=>{try{await fn(b.checked)}catch(e){b.checked=value;throw e}});l.append(b,label);root.append(l)
-}
-function renderOrders(){
- const root=$('orders');root.replaceChildren();
- for(const date of Object.keys(plans).sort()){
-  const p=plans[date];if(!/^\d{4}-/.test(date)||date<day()||!p.missing?.length||!['Shopping pending','Ready to prepare'].includes(p.state))continue;
-  const el=block(root,'item','<strong>'+esc(date)+'</strong>');
-  for(const bought of [false,true]){
-   const items=p.missing.filter(n=>p.bought.includes(n)===bought);
-   if(items.length)block(el,'muted',bought?'Bought':'To Order');
-   if(device.role!=='planner'){items.forEach(n=>block(el,'item',esc(n)));continue}items.forEach(n=>check(el,n,bought,async yes=>{
-    const list=yes?[...p.bought,n]:p.bought.filter(x=>x!==n);
-    await save(date,p.rev,{rows:p.rows,missing:p.missing,bought:list,state:list.length===p.missing.length?'Ready to prepare':'Shopping pending',event:(yes?'Bought: ':'Still needed: ')+n,recipient:'kitchen'})
-   }))
-  }
- }
- if(!root.children.length)root.textContent='No approved purchases yet.'
 }
 function renderExtras(){
  const root=$('extras');root.replaceChildren();
@@ -407,7 +652,7 @@ function syncSettings(s){
  $('planTab').hidden=device.role!=='planner';
  if(oldRole!==device.role){
   if(device.role!=='planner'&&!$('plan').classList.contains('hidden'))show('today');
-  renderDay();renderDishes();renderOrders()
+  renderDay();renderDishes();
  }
  refreshToken().catch(()=>{$('feedback').textContent='Please enable this phone again to refresh reminders.'});
  for(const k of ['morning','evening','role','vapid'])if(device[k])$(k).value=device[k]
@@ -428,16 +673,17 @@ $('disable').onclick=guard(disable);
 $('logout').onclick=guard(async()=>{if(device.token&&'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('kbh-push')===auth.currentUser.uid)await disable();await auth.signOut();location.reload()});
 auth.onAuthStateChanged(user=>{
  unsubs.forEach(f=>f());unsubs=[];$('login').classList.toggle('hidden',!!user);$('app').classList.toggle('hidden',!user);
- if(!user){status('Please sign in');return}
+ $('gear').hidden=!user;if(!user){status('Please sign in');return}
  const error=e=>status('Sync issue · '+e.message);
  status(user.email+' · Connecting');show('today');
- const handlers={dishes:v=>{dishes=v;renderDishes()},menus:v=>{menus=v;renderDay()},shopping:v=>{shopping=v;renderExtras()},plans:v=>{
-  const before=get($('date').value);plans=Object.fromEntries(v.map(p=>[p.id,p]));
-  if(!ready||JSON.stringify(before)!==JSON.stringify(get($('date').value)))renderDay();
-  if(!$('calendar').classList.contains('hidden'))renderCalendar();renderOrders();if(!dirty&&(!ready||$('plan').classList.contains('hidden')))loadDraft();ready=true
+ const handlers={dishes:v=>{dishes=v;renderDishes();renderDay()},menus:v=>{menus=v;renderDay()},shopping:v=>{shopping=v;renderExtras()},plans:v=>{
+  const before=get($('date').value),oldLog=version('food-'+$('date').value),beforeHistory=historyKey();plans=Object.fromEntries(v.map(p=>[p.id,p]));
+  if(!ready||JSON.stringify(before)!==JSON.stringify(get($('date').value))||oldLog!==version('food-'+$('date').value)||beforeHistory!==historyKey())renderDay();
+  if(!$('calendar').classList.contains('hidden'))renderCalendar();if(!dirty&&(!ready||$('plan').classList.contains('hidden')||(!repeating()&&base!==version(target()))))loadDraft();ready=true
  }};
  for(const [key,fn] of Object.entries(handlers))unsubs.push(col(key).onSnapshot(s=>fn(s.docs.map(d=>({...d.data(),id:d.id}))),error));
  unsubs.push(deviceRef().onSnapshot(syncSettings,error));
  unsubs.push(db.onSnapshotsInSync(()=>{if(ready&&!$('authStatus').textContent.startsWith('Sync issue'))status(user.email+' · '+(device.role==='planner'?'Planner':device.role==='kitchen'?'Kitchen':'Choose role'))}));
 });
 </script></body></html>
+
