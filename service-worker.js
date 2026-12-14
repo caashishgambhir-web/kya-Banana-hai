@@ -1,4 +1,22 @@
-const CACHE="kya-banana-hai-v1";
-self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(["./","./index.html","./manifest.json","./icon.svg"]))));
-self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>cached)))});
+const CACHE="kya-banana-hai-v2";
+self.addEventListener("install",e=>e.waitUntil((async()=>{
+const c=await caches.open(CACHE);
+await c.addAll(["./","./index.html","./manifest.json","./icon.svg"].map(u=>new Request(u,{cache:"reload"})));
+await self.skipWaiting();
+})()));
+self.addEventListener("activate",e=>e.waitUntil(Promise.all([caches.delete("kya-banana-hai-v1"),self.clients.claim()])));
+self.addEventListener("fetch",e=>{
+const r=e.request;
+if(r.method!=="GET")return;
+const local=r.url.startsWith(self.registration.scope);
+if(!local&&!r.url.startsWith("https://www.gstatic.com/firebasejs/"))return;
+e.respondWith((async()=>{
+const c=await caches.open(CACHE);
+const key=local&&r.mode==="navigate"?new URL("./",self.registration.scope).href:r;
+try{
+const res=await fetch(r,{cache:"no-cache"});
+if(res.ok||res.type==="opaque")await c.put(key,res.clone()).catch(()=>{});
+return res;
+}catch(err){return (await c.match(key))||Response.error()}
+})());
+});
