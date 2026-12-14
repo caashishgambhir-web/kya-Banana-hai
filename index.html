@@ -29,6 +29,21 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 .verify input,.check input{width:19px;height:19px;margin:0;accent-color:#24644f}
 .check{padding:11px 0}.item button{font-size:14px}.item strong{font-size:17px}.muted{font-size:14px}
 #feedback{color:#794915}#dishList li{padding:3px}.status{overflow-wrap:anywhere}
+
+.calnav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin:10px 0}
+.calnav button{margin:0;padding:5px;font-size:22px}
+#range7{font-size:16px;background:none;color:#18483d}
+#weekGrid{border-radius:12px;overflow:hidden;background:white;border:1px solid #dce4d9}
+.calrow{display:grid;grid-template-columns:52px repeat(4,minmax(0,1fr));align-items:stretch;border-bottom:1px solid #dce4d9}
+.calrow:last-child{border:0}
+.calrow button{min-width:0;min-height:56px;font-size:14px;font-weight:500;line-height:1.25;overflow-wrap:anywhere;padding:5px 3px;margin:0;border-radius:0;border-left:1px solid #e6ebe4;color:#204335;background:transparent}
+.calrow button:first-child{white-space:pre-line;background:#edf3ec;font-weight:700;border:0}
+.calrow button.blank{color:#597361;font-size:19px}
+.calrow button.other{grid-column:2/-1;text-align:left;padding-left:8px;background:#f6f6ef}
+.calrow.current{background:#e2f3e6}.calrow.current button:first-child,.calhead{color:white;background:#18483d}
+.calhead span{font-size:13px;text-align:center;padding:10px 0;font-weight:600}
+.calrow button:hover,.calrow button:focus-visible{box-shadow:inset 0 0 0 2px #43835d}
+@media(max-width:490px){main{padding:9px}.tabs{display:grid;grid-template-columns:repeat(3,1fr)}.calrow{grid-template-columns:43px repeat(4,minmax(0,1fr))}.calrow button{font-size:13px}.calhead span{font-size:clamp(10px,3vw,13px)}}
 </style>
 </head>
 <body>
@@ -43,8 +58,13 @@ select{display:block;width:100%;padding:12px;border:1px solid #cbd7cb;border-rad
 <div id="app" class="hidden">
 <button id="notice" hidden></button>
 <div id="pickRole" class="card" hidden><h2>Choose your role once</h2><button id="asPlanner">Planner · decide & buy</button><button id="asKitchen">Kitchen · check & cook</button></div><nav class="tabs">
-<button data-tab="today">Today</button><button data-tab="dishes">Dishes</button><button id="planTab" data-tab="plan" hidden>Menu</button><button data-tab="shopping">Shopping</button><button data-tab="settings">Settings</button>
+<button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="dishes">Dishes</button><button id="planTab" data-tab="plan" hidden>Menu</button><button data-tab="shopping">Shopping</button><button data-tab="settings">Settings</button>
 </nav>
+<section id="calendar" class="panel hidden">
+<div class="calnav"><button id="back7" aria-label="Previous seven days">‹</button><button id="range7" title="Return to today"></button><button id="forward7" aria-label="Next seven days">›</button></div>
+<div id="weekGrid"></div><p id="weekHint" class="muted"></p>
+<button class="secondary" id="reset7">Start from today</button>
+</section>
 <section id="today" class="panel">
 <div class="card"><div class="row"><button id="now" class="secondary">Today</button><button id="next" class="secondary">Tomorrow</button></div><input aria-label="Menu date" type="date" id="date"></div>
 <div id="overview"></div></section>
@@ -128,7 +148,37 @@ const get=d=>resolve(d,plans,menus);
 function guard(fn){return async e=>{const b=e.currentTarget;b.disabled=true;try{await fn(e)}catch(x){alert(x.message)}finally{b.disabled=false}}}
 function btn(parent,title,fn,cls=''){const b=document.createElement('button');b.textContent=title;b.className=cls;b.onclick=guard(fn);parent.append(b);return b}
 function block(parent,cls,html=''){const el=document.createElement('div');el.className=cls;el.innerHTML=html;parent.append(el);return el}
+let weekOffset=0;
+function renderCalendar(){
+ const planner=device.role==='planner',root=$('weekGrid');
+ const dates=Array.from({length:7},(_,i)=>day(weekOffset+i));
+ const pretty=d=>new Date(d+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+ $('range7').textContent=pretty(dates[0])+' – '+pretty(dates[6]);
+ root.replaceChildren();
+ block(root,'calrow calhead','<span>Date</span><span>Breakfast</span><span>Lunch</span><span>Snacks</span><span>Dinner</span>');
+ for(const d of dates){
+  const p=get(d),today=d===day(),row=block(root,'calrow'+(today?' current':''));
+  const name=today?'Today':weekdays[Number(week(d).slice(-1))].slice(0,3);
+  const dateBtn=btn(row,name+'\n'+Number(d.slice(-2)),()=>selectDay(d));
+  dateBtn.setAttribute('aria-label','View '+pretty(d));
+  for(const c of categories){
+   const dishes=p.rows.filter(r=>r.meal===c).map(r=>r.name);
+   if(c==='Other'&&!dishes.length)continue;
+   const title=dishes.length?(c==='Other'?'Other · ':'')+dishes.join(' + '):(planner?'+':'—');
+   const cell=btn(row,title,()=>{
+    if(!planner||device.role!=='planner'||c==='Other')return selectDay(d);
+    openPlan(d);$('meal').value=c;drawChoices()
+   },c==='Other'?'other':dishes.length?'':'blank');
+   cell.setAttribute('aria-label',[pretty(d),c,dishes.join(', ')||'Unplanned'].join(' · '))
+  }
+ }
+ $('weekHint').textContent=planner?'Tap + to plan a meal, a dish to edit it, or a date to see the full day.':'Tap any date or dish to see that day’s ingredients. A dash means no meal is planned.'
+}
+function shiftWeek(n){weekOffset=n===0?0:weekOffset+n;renderCalendar()}
+$('back7').onclick=()=>shiftWeek(-7);$('forward7').onclick=()=>shiftWeek(7);
+$('range7').onclick=$('reset7').onclick=()=>shiftWeek(0);
 function show(id){
+ if(id==='calendar')renderCalendar();
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('hidden',p.id!==id));
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
  if(id==='plan'&&!dirty)loadDraft();
@@ -234,6 +284,7 @@ $('send').onclick=guard(async()=>{
 });
 $('restore').onclick=guard(async()=>{const id=target();if(confirm('Clear this date override and its checks?')){await save(id,base,null);dirty=false;selectDay(id)}});
 function renderDay(){
+ if(!$('calendar').classList.contains('hidden'))renderCalendar();
  const date=$('date').value,p=get(date),root=$('overview'),v=version(date);
  root.replaceChildren();
  const top=block(root,'card','<h2>'+weekdays[Number(week(date).slice(-1))]+' · '+esc(p.source)+'</h2>');
@@ -361,7 +412,7 @@ auth.onAuthStateChanged(user=>{
  const handlers={dishes:v=>{dishes=v;renderDishes()},menus:v=>{menus=v;renderDay()},shopping:v=>{shopping=v;renderExtras()},plans:v=>{
   const before=get($('date').value);plans=Object.fromEntries(v.map(p=>[p.id,p]));
   if(!ready||JSON.stringify(before)!==JSON.stringify(get($('date').value)))renderDay();
-  renderOrders();if(!dirty&&(!ready||$('plan').classList.contains('hidden')))loadDraft();ready=true
+  if(!$('calendar').classList.contains('hidden'))renderCalendar();renderOrders();if(!dirty&&(!ready||$('plan').classList.contains('hidden')))loadDraft();ready=true
  }};
  for(const [key,fn] of Object.entries(handlers))unsubs.push(col(key).onSnapshot(s=>fn(s.docs.map(d=>({...d.data(),id:d.id}))),error));
  unsubs.push(deviceRef().onSnapshot(syncSettings,error));
